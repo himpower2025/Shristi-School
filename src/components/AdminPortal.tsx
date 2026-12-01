@@ -367,6 +367,23 @@ export default function AdminPortal({
     }
   }, [siteBackgroundConfig]);
 
+  useEffect(() => {
+    if (!editingReview && !isAddReviewModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setEditingReview(null);
+        setIsAddReviewModalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [editingReview, isAddReviewModalOpen]);
+
   // Image helpers
   const compressImageFile = (file: File, maxDim = 1200, quality = 0.82): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -3644,18 +3661,28 @@ export default function AdminPortal({
 
                 {/* MODAL: EDIT PARENT REVIEW */}
                 {editingReview && (
-                  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50">
-                    <div className="bg-white rounded-2xl max-w-lg w-full p-6 border border-slate-200 shadow-xl space-y-5 relative max-h-[90vh] overflow-y-auto">
-                      <button
-                        type="button"
-                        onClick={() => setEditingReview(null)}
-                        aria-label="Close"
-                        className="absolute top-5 right-5 p-2 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100 cursor-pointer"
-                      >
-                        <X className="w-5 h-5" />
-                      </button>
-
-                      <h3 className="text-xl font-bold text-slate-900">Edit Parent Review</h3>
+                  <div
+                    onClick={() => setEditingReview(null)}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Edit Parent Review"
+                    className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-sm"
+                  >
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="bg-white rounded-[24px] sm:rounded-2xl max-w-lg w-full border border-slate-200 shadow-xl flex flex-col overflow-hidden max-h-[90dvh]"
+                    >
+                      <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
+                        <h3 className="text-lg sm:text-xl font-bold text-slate-900">Edit Parent Review</h3>
+                        <button
+                          type="button"
+                          onClick={() => setEditingReview(null)}
+                          aria-label="Close"
+                          className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 hover:text-slate-900 rounded-xl hover:bg-slate-100 cursor-pointer shrink-0"
+                        >
+                          <X className="w-5 h-5" />
+                        </button>
+                      </div>
 
                       <form
                         onSubmit={(e) => {
@@ -3667,81 +3694,83 @@ export default function AdminPortal({
                           setEditingReview(null);
                           showAdminToast("Review updated.");
                         }}
-                        className="space-y-4"
+                        className="flex flex-col flex-1 overflow-hidden"
                       >
-                        <div>
-                          <label className={labelClass}>Parent Name</label>
-                          <input
-                            type="text"
-                            required
-                            value={editingReview.reviewerName}
-                            onChange={(e) =>
-                              setEditingReview({ ...editingReview, reviewerName: e.target.value })
-                            }
-                            className={inputClass}
-                          />
+                        <div className="p-5 space-y-4 overflow-y-auto flex-1">
+                          <div>
+                            <label className={labelClass}>Parent Name</label>
+                            <input
+                              type="text"
+                              required
+                              value={editingReview.reviewerName}
+                              onChange={(e) =>
+                                setEditingReview({ ...editingReview, reviewerName: e.target.value })
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>Role / Student Grade</label>
+                            <input
+                              type="text"
+                              value={editingReview.role}
+                              onChange={(e) =>
+                                setEditingReview({ ...editingReview, role: e.target.value })
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>Star Rating</label>
+                            <select
+                              value={editingReview.rating}
+                              onChange={(e) =>
+                                setEditingReview({ ...editingReview, rating: Number(e.target.value) })
+                              }
+                              className={inputClass}
+                            >
+                              <option value={5}>5 Stars</option>
+                              <option value={4}>4 Stars</option>
+                              <option value={3}>3 Stars</option>
+                              <option value={2}>2 Stars</option>
+                              <option value={1}>1 Star</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className={labelClass}>Title</label>
+                            <input
+                              type="text"
+                              value={editingReview.title}
+                              onChange={(e) =>
+                                setEditingReview({ ...editingReview, title: e.target.value })
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>Review Text</label>
+                            <textarea
+                              rows={3}
+                              required
+                              value={editingReview.comment}
+                              onChange={(e) =>
+                                setEditingReview({ ...editingReview, comment: e.target.value })
+                              }
+                              className={inputClass}
+                            />
+                          </div>
                         </div>
-                        <div>
-                          <label className={labelClass}>Role / Student Grade</label>
-                          <input
-                            type="text"
-                            value={editingReview.role}
-                            onChange={(e) =>
-                              setEditingReview({ ...editingReview, role: e.target.value })
-                            }
-                            className={inputClass}
-                          />
-                        </div>
-                        <div>
-                          <label className={labelClass}>Star Rating</label>
-                          <select
-                            value={editingReview.rating}
-                            onChange={(e) =>
-                              setEditingReview({ ...editingReview, rating: Number(e.target.value) })
-                            }
-                            className={inputClass}
-                          >
-                            <option value={5}>5 Stars</option>
-                            <option value={4}>4 Stars</option>
-                            <option value={3}>3 Stars</option>
-                            <option value={2}>2 Stars</option>
-                            <option value={1}>1 Star</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label className={labelClass}>Title</label>
-                          <input
-                            type="text"
-                            value={editingReview.title}
-                            onChange={(e) =>
-                              setEditingReview({ ...editingReview, title: e.target.value })
-                            }
-                            className={inputClass}
-                          />
-                        </div>
-                        <div>
-                          <label className={labelClass}>Review Text</label>
-                          <textarea
-                            rows={3}
-                            required
-                            value={editingReview.comment}
-                            onChange={(e) =>
-                              setEditingReview({ ...editingReview, comment: e.target.value })
-                            }
-                            className={inputClass}
-                          />
-                        </div>
-                        <div className="flex justify-end gap-2.5 pt-2">
+                        <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 shrink-0">
                           <button
                             type="button"
                             onClick={() => setEditingReview(null)}
-                            className="px-4 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-semibold cursor-pointer"
+                            className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-xl text-sm font-semibold cursor-pointer"
                           >
                             Cancel
                           </button>
                           <button
                             type="submit"
-                            className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold cursor-pointer"
+                            className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold cursor-pointer"
                           >
                             Save Changes
                           </button>
@@ -3753,18 +3782,28 @@ export default function AdminPortal({
 
                 {/* MODAL: ADD PARENT REVIEW */}
                 {isAddReviewModalOpen && (
-                  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50">
-                    <div className="bg-white rounded-2xl max-w-lg w-full p-6 border border-slate-200 shadow-xl space-y-5 relative max-h-[90vh] overflow-y-auto">
-                      <button
-                        type="button"
-                        onClick={() => setIsAddReviewModalOpen(false)}
-                        aria-label="Close"
-                        className="absolute top-5 right-5 p-2 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100 cursor-pointer"
-                      >
-                        <X className="w-5 h-5" />
-                      </button>
-
-                      <h3 className="text-xl font-bold text-slate-900">Add Parent Review</h3>
+                  <div
+                    onClick={() => setIsAddReviewModalOpen(false)}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Add Parent Review"
+                    className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-sm"
+                  >
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="bg-white rounded-[24px] sm:rounded-2xl max-w-lg w-full border border-slate-200 shadow-xl flex flex-col overflow-hidden max-h-[90dvh]"
+                    >
+                      <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
+                        <h3 className="text-lg sm:text-xl font-bold text-slate-900">Add Parent Review</h3>
+                        <button
+                          type="button"
+                          onClick={() => setIsAddReviewModalOpen(false)}
+                          aria-label="Close"
+                          className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 hover:text-slate-900 rounded-xl hover:bg-slate-100 cursor-pointer shrink-0"
+                        >
+                          <X className="w-5 h-5" />
+                        </button>
+                      </div>
 
                       <form
                         onSubmit={(e) => {
@@ -3793,73 +3832,75 @@ export default function AdminPortal({
                           setManComment("");
                           showAdminToast("Review published to website.");
                         }}
-                        className="space-y-4"
+                        className="flex flex-col flex-1 overflow-hidden"
                       >
-                        <div>
-                          <label className={labelClass}>Parent Name</label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="e.g. Ramesh Shrestha"
-                            value={manName}
-                            onChange={(e) => setManName(e.target.value)}
-                            className={inputClass}
-                          />
+                        <div className="p-5 space-y-4 overflow-y-auto flex-1">
+                          <div>
+                            <label className={labelClass}>Parent Name</label>
+                            <input
+                              type="text"
+                              required
+                              placeholder="e.g. Ramesh Shrestha"
+                              value={manName}
+                              onChange={(e) => setManName(e.target.value)}
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>Role / Student Grade</label>
+                            <input
+                              type="text"
+                              placeholder="e.g. Parent of Class 5 Student"
+                              value={manRole}
+                              onChange={(e) => setManRole(e.target.value)}
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>Star Rating</label>
+                            <select
+                              value={manRating}
+                              onChange={(e) => setManRating(Number(e.target.value))}
+                              className={inputClass}
+                            >
+                              <option value={5}>5 Stars</option>
+                              <option value={4}>4 Stars</option>
+                              <option value={3}>3 Stars</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className={labelClass}>Short Title</label>
+                            <input
+                              type="text"
+                              placeholder="e.g. Caring teachers and safe campus"
+                              value={manTitle}
+                              onChange={(e) => setManTitle(e.target.value)}
+                              className={inputClass}
+                            />
+                          </div>
+                          <div>
+                            <label className={labelClass}>Review Message</label>
+                            <textarea
+                              rows={3}
+                              required
+                              placeholder="Write the parent's comment..."
+                              value={manComment}
+                              onChange={(e) => setManComment(e.target.value)}
+                              className={inputClass}
+                            />
+                          </div>
                         </div>
-                        <div>
-                          <label className={labelClass}>Role / Student Grade</label>
-                          <input
-                            type="text"
-                            placeholder="e.g. Parent of Class 5 Student"
-                            value={manRole}
-                            onChange={(e) => setManRole(e.target.value)}
-                            className={inputClass}
-                          />
-                        </div>
-                        <div>
-                          <label className={labelClass}>Star Rating</label>
-                          <select
-                            value={manRating}
-                            onChange={(e) => setManRating(Number(e.target.value))}
-                            className={inputClass}
-                          >
-                            <option value={5}>5 Stars</option>
-                            <option value={4}>4 Stars</option>
-                            <option value={3}>3 Stars</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label className={labelClass}>Short Title</label>
-                          <input
-                            type="text"
-                            placeholder="e.g. Caring teachers and safe campus"
-                            value={manTitle}
-                            onChange={(e) => setManTitle(e.target.value)}
-                            className={inputClass}
-                          />
-                        </div>
-                        <div>
-                          <label className={labelClass}>Review Message</label>
-                          <textarea
-                            rows={3}
-                            required
-                            placeholder="Write the parent's comment..."
-                            value={manComment}
-                            onChange={(e) => setManComment(e.target.value)}
-                            className={inputClass}
-                          />
-                        </div>
-                        <div className="flex justify-end gap-2.5 pt-2">
+                        <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 shrink-0">
                           <button
                             type="button"
                             onClick={() => setIsAddReviewModalOpen(false)}
-                            className="px-4 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-semibold cursor-pointer"
+                            className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-xl text-sm font-semibold cursor-pointer"
                           >
                             Cancel
                           </button>
                           <button
                             type="submit"
-                            className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold cursor-pointer"
+                            className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold cursor-pointer"
                           >
                             Publish Review
                           </button>

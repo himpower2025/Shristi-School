@@ -65,39 +65,38 @@ export default function Academics() {
   };
 
   return (
-    <section className="py-24 px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 bg-transparent border-y border-indigo-100/40" id="academics">
-      <div className="max-w-[1720px] 2xl:max-w-[1800px] mx-auto space-y-16">
+    <section className="py-12 sm:py-16 lg:py-24 px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 bg-transparent border-y border-indigo-100/40" id="academics">
+      <div className="max-w-[1720px] 2xl:max-w-[1800px] mx-auto space-y-10 sm:space-y-14 lg:space-y-16">
         
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto space-y-4">
+        <div className="text-center max-w-3xl mx-auto space-y-3 sm:space-y-4">
           <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-3.5 py-1.5 rounded-full inline-block">
             Our Academic Programs
           </span>
-          <h2 className="font-display font-black text-4xl sm:text-5xl text-slate-900 tracking-tight leading-tight">
+          <h2 className="font-display font-black text-3xl sm:text-4xl lg:text-5xl text-slate-900 tracking-tight leading-tight">
             Clear Learning Steps for Every Age
           </h2>
-          <p className="text-slate-600 font-bold text-base sm:text-lg leading-relaxed">
+          <p className="text-slate-600 font-bold text-sm sm:text-base lg:text-lg leading-relaxed">
             At Shristi Academy, we guide children through each stage of learning—from early fun in Kindergarten all the way to Grade 10 SEE exams.
           </p>
         </div>
 
-        {/* Core Educational Philosophy - streamlined & prominent */}
-        <div className="bg-[#FAF9F6]/85 border border-indigo-100 rounded-3xl p-6 md:p-8 max-w-4xl mx-auto text-center shadow-md">
-          <p className="text-slate-700 text-sm sm:text-base leading-relaxed font-bold">
+        {/* Core Educational Philosophy */}
+        <div className="bg-[#FAF9F6]/85 border border-indigo-100 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 max-w-4xl mx-auto text-center shadow-md">
+          <p className="text-slate-700 text-xs sm:text-sm lg:text-base leading-relaxed font-bold">
             🥗 <span className="text-indigo-600">Student Health & Well-being:</span> Shristi Academy combines official national curriculum studies with fresh, healthy school lunches and daily sports activities to keep students energetic, healthy, and happy.
           </p>
         </div>
 
         {/* Content Render Grid */}
-        <div className="min-h-[450px]">
+        <div className="min-h-[380px]">
           <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-8 items-stretch"
+            className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 sm:gap-6 lg:gap-8 items-stretch"
           >
             {programs.map((program, pIdx) => {
-              // Custom vibrant themes for each level to make the website look colorful, bouncy and highly intuitive!
               const themes = [
                 {
                   bg: "bg-gradient-to-b from-white to-pink-50/35 hover:border-pink-400 shadow-pink-100/30 hover:shadow-pink-200/50",
@@ -145,48 +144,47 @@ export default function Academics() {
               return (
                 <div 
                   key={program.id}
-                  className={`bg-white border-2 ${t.border} p-8 md:p-10 rounded-[36px] shadow-xl flex flex-col justify-between hover:scale-[1.04] transition-all duration-300 group ${t.bg}`}
+                  className={`bg-white border-2 ${t.border} p-5 sm:p-7 lg:p-8 rounded-[24px] sm:rounded-[32px] shadow-xl flex flex-col justify-between lg:hover:scale-[1.03] transition-all duration-300 group ${t.bg}`}
                 >
-                  <div className="space-y-6">
+                  <div className="space-y-4 sm:space-y-6">
                     
                     {/* Program Header */}
-                    <div className="flex justify-between items-start">
-                      <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border group-hover:scale-110 group-hover:rotate-6 transition-all shadow-sm ${t.iconBg}`}>
+                    <div className="flex flex-wrap justify-between items-start gap-2.5">
+                      <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center border lg:group-hover:scale-110 lg:group-hover:rotate-6 transition-all shadow-sm shrink-0 ${t.iconBg}`}>
                         {renderIcon(program.iconName)}
                       </div>
-                      <span className={`text-[11px] font-mono uppercase py-1.5 px-3.5 rounded-xl font-black tracking-wider ${t.durBg}`}>
+                      <span className={`text-[10px] sm:text-[11px] font-mono uppercase py-1.5 px-3 rounded-xl font-black tracking-wider ${t.durBg}`}>
                         {program.duration}
                       </span>
                     </div>
 
                     {/* Program Details */}
-                    <div className="space-y-3 text-left">
-                      <h3 className="font-display font-black text-2xl text-slate-950 tracking-tight leading-tight group-hover:text-indigo-600 transition-colors">
+                    <div className="space-y-2.5 sm:space-y-3 text-left">
+                      <h3 className="font-display font-black text-xl sm:text-2xl text-slate-950 tracking-tight leading-tight group-hover:text-indigo-600 transition-colors">
                         {program.title}
                       </h3>
                       
-                      {/* Emphasis Focus Tag - HIGHLY PROMINENT */}
-                      <div className={`border px-3.5 py-2 rounded-xl ${t.focusBg}`}>
+                      <div className={`border px-3 sm:px-3.5 py-2 rounded-xl ${t.focusBg}`}>
                         <p className={`font-black text-xs sm:text-sm ${t.focusText}`}>
                           🔑 Focus: {program.focus}
                         </p>
                       </div>
 
-                      <p className="text-slate-700 text-sm leading-relaxed font-bold">
+                      <p className="text-slate-700 text-xs sm:text-sm leading-relaxed font-bold">
                         {program.description}
                       </p>
                     </div>
 
                     {/* Subjects Block */}
-                    <div className="space-y-3 pt-2 text-left">
+                    <div className="space-y-2.5 pt-1 sm:pt-2 text-left">
                       <h4 className="font-black text-xs text-indigo-700 tracking-wider uppercase font-mono">
                         Key Learning Subjects
                       </h4>
                       <div className="grid grid-cols-1 gap-1.5">
                         {program.subjects.map((sub, idx) => (
                           <div key={idx} className="flex items-center space-x-2 text-xs text-slate-700 font-extrabold">
-                            <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${t.dotColor}`} />
-                            <span className="truncate">{sub}</span>
+                            <span className={`w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full shrink-0 ${t.dotColor}`} />
+                            <span className="leading-snug">{sub}</span>
                           </div>
                         ))}
                       </div>
@@ -195,8 +193,8 @@ export default function Academics() {
                   </div>
 
                   {/* Highlights/Outcomes Block */}
-                  <div className="mt-8 pt-6 border-t-2 border-dashed border-slate-200 space-y-4 text-left">
-                    <div className="space-y-3">
+                  <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t-2 border-dashed border-slate-200 space-y-3 text-left">
+                    <div className="space-y-2.5 sm:space-y-3">
                       <h4 className="font-black text-xs text-indigo-700 tracking-wider uppercase font-mono">
                         Direct Academic Benefits
                       </h4>
@@ -206,7 +204,7 @@ export default function Academics() {
                             <div className={`p-0.5 rounded-lg mt-0.5 shrink-0 border ${t.benefitIcon}`}>
                               <Check className="w-3.5 h-3.5 font-black" />
                             </div>
-                            <span className="leading-tight">{career}</span>
+                            <span className="leading-snug">{career}</span>
                           </div>
                         ))}
                       </div>
@@ -220,18 +218,18 @@ export default function Academics() {
         </div>
 
         {/* SEE Examination Compliance Alert Banner */}
-        <div className="bg-gradient-to-r from-indigo-950 via-purple-950 to-slate-950 text-slate-300 rounded-[32px] p-8 md:p-10 border border-indigo-900/40 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 max-w-5xl mx-auto font-sans">
-          <div className="space-y-2 text-left max-w-2xl">
-            <div className="flex items-center space-x-2.5">
+        <div className="bg-gradient-to-r from-indigo-950 via-purple-950 to-slate-950 text-slate-300 rounded-[24px] sm:rounded-[32px] p-5 sm:p-8 md:p-10 border border-indigo-900/40 shadow-xl flex flex-col md:flex-row items-center justify-between gap-5 sm:gap-6 max-w-5xl mx-auto font-sans">
+          <div className="space-y-2 text-center md:text-left max-w-2xl">
+            <div className="flex items-center justify-center md:justify-start space-x-2.5">
               <span className="w-3 h-3 rounded-full bg-pink-400 shrink-0 animate-pulse" />
-              <h4 className="font-black text-base text-white">Full National CDC Curriculum Compliance</h4>
+              <h4 className="font-black text-sm sm:text-base text-white">Full National CDC Curriculum Compliance</h4>
             </div>
             <p className="text-xs md:text-sm text-indigo-200/90 leading-relaxed font-semibold">
               Our academic syllables, reference guidelines, and textbooks update automatically in strict compliance with the Curriculum Development Centre (CDC) of Nepal. This ensures all students are meticulously prepared to achieve outstanding GPAs in the national Secondary Education Examination (SEE).
             </p>
           </div>
           <div className="shrink-0">
-            <span className="text-[11px] font-mono text-pink-300 font-black bg-indigo-950/80 uppercase border border-pink-900/40 py-2.5 px-5 rounded-full shadow-lg">
+            <span className="inline-block text-[11px] font-mono text-pink-300 font-black bg-indigo-950/80 uppercase border border-pink-900/40 py-2.5 px-5 rounded-full shadow-lg">
               CDC Affiliated Board
             </span>
           </div>

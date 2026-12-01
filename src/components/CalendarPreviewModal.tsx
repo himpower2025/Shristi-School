@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { 
-  Calendar, Clock, MapPin, X, ExternalLink, Sparkles, 
-  FileText, CheckCircle2, ChevronRight, Download, Eye, Layers
+  Calendar, Clock, MapPin, X, ExternalLink, 
+  FileText, CheckCircle2, ChevronRight, Download
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { SchoolEvent } from "../types";
@@ -24,6 +24,21 @@ export default function CalendarPreviewModal({
   const [activeTab, setActiveTab] = useState<"events" | "poster">("events");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const categories = ["All", "Academic", "Sports", "Excursion", "Ceremony"];
@@ -33,36 +48,43 @@ export default function CalendarPreviewModal({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-md">
+      <div
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Live Calendar Website Preview"
+        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-5 bg-slate-950/75 backdrop-blur-md"
+      >
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ duration: 0.2 }}
-          className="bg-white w-full max-w-4xl max-h-[92vh] rounded-[28px] sm:rounded-[36px] shadow-2xl border border-indigo-150 flex flex-col overflow-hidden text-left"
+          onClick={(e) => e.stopPropagation()}
+          className="bg-white w-full max-w-4xl max-h-[90dvh] rounded-[24px] sm:rounded-[32px] shadow-2xl border border-indigo-100 flex flex-col overflow-hidden text-left"
         >
           {/* Header */}
-          <div className="px-6 py-5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between shrink-0 border-b border-indigo-900/50">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-2xl bg-indigo-600/40 border border-indigo-400/30 flex items-center justify-center text-indigo-300">
+          <div className="px-4 py-3.5 sm:px-6 sm:py-5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between gap-3 shrink-0 border-b border-indigo-900/50">
+            <div className="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-indigo-600/40 border border-indigo-400/30 flex items-center justify-center text-indigo-300 shrink-0">
                 <Calendar className="w-5 h-5 text-indigo-300" />
               </div>
-              <div>
-                <div className="flex items-center space-x-2">
-                  <h3 className="font-display font-black text-lg text-white">
-                    Live Calendar Website Preview
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-display font-black text-base sm:text-lg text-white truncate">
+                    Live Calendar Preview
                   </h3>
-                  <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-mono font-bold rounded-full">
-                    ● Live on Site
+                  <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-mono font-bold rounded-full shrink-0">
+                    ● Live
                   </span>
                 </div>
-                <p className="text-xs text-slate-300 font-medium">
-                  This is the exact view parents and students see on the school website.
+                <p className="text-[11px] sm:text-xs text-slate-300 font-medium truncate">
+                  Exact view shown to parents and students on the website.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-2 shrink-0">
               {onOpenLiveWebsite && (
                 <button
                   type="button"
@@ -70,7 +92,7 @@ export default function CalendarPreviewModal({
                     onClose();
                     onOpenLiveWebsite();
                   }}
-                  className="hidden sm:inline-flex items-center space-x-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl transition-all shadow-sm cursor-pointer"
+                  className="hidden sm:inline-flex items-center space-x-1.5 px-3.5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl transition-all shadow-sm cursor-pointer min-h-[40px]"
                   title="View full interactive calendar on website"
                 >
                   <span>Open Live Website</span>
@@ -81,7 +103,8 @@ export default function CalendarPreviewModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-xl transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-300 hover:text-white bg-white/10 hover:bg-white/20 rounded-xl transition-colors cursor-pointer"
+                aria-label="Close calendar preview"
                 title="Close Preview"
               >
                 <X className="w-5 h-5" />
@@ -90,41 +113,41 @@ export default function CalendarPreviewModal({
           </div>
 
           {/* Subheader Navigation / Tabs */}
-          <div className="px-6 py-3 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center space-x-2 bg-slate-200/70 p-1 rounded-xl">
+          <div className="px-4 py-3 sm:px-6 bg-slate-50 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
+            <div className="flex items-center space-x-1.5 bg-slate-200/70 p-1 rounded-xl w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setActiveTab("events")}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`flex-1 sm:flex-none px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   activeTab === "events"
                     ? "bg-white text-indigo-900 shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                📅 Academic Events ({events.length})
+                📅 Events ({events.length})
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab("poster")}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`flex-1 sm:flex-none px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   activeTab === "poster"
                     ? "bg-white text-indigo-900 shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                📄 Official Calendar Poster {calendarPoster ? "✓" : ""}
+                📄 Poster {calendarPoster ? "✓" : ""}
               </button>
             </div>
 
             {activeTab === "events" && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-mono font-bold text-slate-400 mr-1 uppercase">Filter:</span>
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                <span className="text-[11px] font-mono font-bold text-slate-400 mr-1 uppercase shrink-0">Filter:</span>
                 {categories.map((cat) => (
                   <button
                     key={cat}
                     type="button"
                     onClick={() => setCategoryFilter(cat)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer shrink-0 ${
                       categoryFilter === cat
                         ? "bg-indigo-600 text-white shadow-2xs"
                         : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
@@ -138,11 +161,11 @@ export default function CalendarPreviewModal({
           </div>
 
           {/* Body Content */}
-          <div className="p-6 overflow-y-auto flex-grow space-y-4">
+          <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4">
             {activeTab === "events" ? (
               <div>
                 {filteredEvents.length === 0 ? (
-                  <div className="p-12 text-center bg-slate-50 border border-dashed border-slate-200 rounded-3xl space-y-2">
+                  <div className="p-8 sm:p-12 text-center bg-slate-50 border border-dashed border-slate-200 rounded-3xl space-y-2">
                     <Calendar className="w-10 h-10 text-slate-300 mx-auto" />
                     <p className="font-bold text-sm text-slate-700">No scheduled events found</p>
                     <p className="text-xs text-slate-400">
@@ -152,13 +175,13 @@ export default function CalendarPreviewModal({
                     </p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                     {filteredEvents.map((evt) => (
                       <div
                         key={evt.id}
-                        className="bg-white p-5 rounded-2xl border border-slate-200 hover:border-indigo-300 hover:shadow-md transition-all space-y-3 group"
+                        className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 hover:border-indigo-300 hover:shadow-md transition-all space-y-3 group"
                       >
-                        <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
                           <span
                             className={`px-2.5 py-1 rounded-md text-[10px] font-mono font-black uppercase tracking-wider ${
                               evt.type === "Sports"
@@ -223,10 +246,10 @@ export default function CalendarPreviewModal({
                       <img
                         src={calendarPoster}
                         alt="Official Printed School Calendar Poster"
-                        className="max-h-[60vh] object-contain rounded-xl shadow-lg border border-slate-300"
+                        className="max-h-[50dvh] object-contain rounded-xl shadow-lg border border-slate-300"
                       />
                     </div>
-                    <div className="flex items-center justify-between p-3.5 bg-emerald-50 rounded-2xl border border-emerald-100">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3.5 bg-emerald-50 rounded-2xl border border-emerald-100">
                       <div className="flex items-center space-x-2 text-xs text-emerald-800 font-medium">
                         <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                         <span>This official poster is currently published on the school website.</span>
@@ -234,7 +257,7 @@ export default function CalendarPreviewModal({
                       <a
                         href={calendarPoster}
                         download="Shristi_Academy_Academic_Calendar_2083.jpg"
-                        className="px-3.5 py-1.5 bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-2xs"
+                        className="min-h-[40px] px-4 py-2 bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5 shadow-2xs shrink-0"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>Download Poster</span>
@@ -242,7 +265,7 @@ export default function CalendarPreviewModal({
                     </div>
                   </div>
                 ) : (
-                  <div className="p-12 text-center bg-slate-50 border border-dashed border-slate-200 rounded-3xl space-y-2">
+                  <div className="p-8 sm:p-12 text-center bg-slate-50 border border-dashed border-slate-200 rounded-3xl space-y-2">
                     <FileText className="w-10 h-10 text-slate-300 mx-auto" />
                     <p className="font-bold text-sm text-slate-700">No Calendar Poster Uploaded</p>
                     <p className="text-xs text-slate-400">
@@ -254,18 +277,18 @@ export default function CalendarPreviewModal({
             )}
           </div>
 
-          {/* Footer Bar */}
-          <div className="px-6 py-4 bg-slate-50 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-            <p className="text-xs text-slate-500 font-medium flex items-center space-x-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <span>Any updates you make in the Admin Portal are instantly synchronized.</span>
+          {/* Sticky Footer Bar */}
+          <div className="px-4 py-3.5 sm:px-6 sm:py-4 bg-slate-50 border-t border-slate-200/80 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shrink-0">
+            <p className="hidden md:flex text-xs text-slate-500 font-medium items-center space-x-1.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>Updates in the Admin Portal synchronize immediately.</span>
             </p>
 
-            <div className="flex items-center space-x-2 w-full sm:w-auto justify-end">
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto sm:ml-auto">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-slate-900 sm:bg-white hover:bg-slate-800 sm:hover:bg-slate-100 border border-slate-900 sm:border-slate-200 text-white sm:text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
               >
                 Close Preview
               </button>
@@ -277,7 +300,7 @@ export default function CalendarPreviewModal({
                     onClose();
                     onOpenLiveWebsite();
                   }}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-colors cursor-pointer shadow-sm"
+                  className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5 transition-colors cursor-pointer shadow-sm"
                 >
                   <span>Go to Live Website Calendar</span>
                   <ChevronRight className="w-3.5 h-3.5" />

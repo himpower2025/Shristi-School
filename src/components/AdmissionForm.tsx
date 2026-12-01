@@ -1,10 +1,9 @@
 import { useState, FormEvent } from "react";
 import { 
-  User, Mail, Phone, School, MapPin, Check, 
-  Sparkles, Calendar, ArrowRight, ShieldCheck, BookmarkCheck, FileCheck2
+  User, Mail, Phone, School, Check, 
+  ArrowRight, ShieldCheck, FileCheck2, AlertCircle
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { AdmissionQuery } from "../types";
 
 interface AdmissionFormProps {
   onSubmitQuery: (query: {
@@ -21,6 +20,7 @@ interface AdmissionFormProps {
 export default function AdmissionForm({ onSubmitQuery }: AdmissionFormProps) {
   const [step, setStep] = useState(1);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   // Form Fields State variables
   const [studentName, setStudentName] = useState("");
@@ -35,9 +35,10 @@ export default function AdmissionForm({ onSubmitQuery }: AdmissionFormProps) {
   const handleProceedNext = () => {
     if (step === 1) {
       if (!studentName.trim() || !parentName.trim() || !mobileNo.trim()) {
-        alert("Please fill in Student Name, Parent Name and Mobile Number to proceed.");
+        setFormError("Please fill in Student Name, Parent Name, and Mobile Number to proceed.");
         return;
       }
+      setFormError(null);
       setStep(2);
     }
   };
@@ -45,9 +46,11 @@ export default function AdmissionForm({ onSubmitQuery }: AdmissionFormProps) {
   const handleSubmitFinal = (e: FormEvent) => {
     e.preventDefault();
     if (!studentName.trim() || !parentName.trim() || !mobileNo.trim() || !gradeOfInterest) {
-      alert("Please ensure all required fields are complete.");
+      setFormError("Please ensure all required fields are complete.");
       return;
     }
+
+    setFormError(null);
 
     // Submit up to App state manager
     onSubmitQuery({
@@ -66,6 +69,7 @@ export default function AdmissionForm({ onSubmitQuery }: AdmissionFormProps) {
   const handleResetForm = () => {
     setStep(1);
     setIsSubmitted(false);
+    setFormError(null);
     setStudentName("");
     setParentName("");
     setEmail("");
@@ -76,19 +80,19 @@ export default function AdmissionForm({ onSubmitQuery }: AdmissionFormProps) {
   };
 
   return (
-    <section className="py-24 px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 bg-transparent text-slate-800 relative overflow-hidden" id="admission">
+    <section className="py-12 sm:py-16 lg:py-24 px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 bg-transparent text-slate-800 relative overflow-hidden" id="admission">
       {/* Background glare */}
       <div className="absolute top-[20%] right-[-10%] w-[450px] h-[450px] rounded-full bg-indigo-200/20 blur-[120px] pointer-events-none" />
       <div className="absolute bottom-[10%] left-[-10%] w-[450px] h-[450px] rounded-full bg-pink-200/20 blur-[120px] pointer-events-none" />
 
-      <div className="max-w-[1720px] 2xl:max-w-[1800px] mx-auto space-y-12 relative z-10 font-sans">
+      <div className="max-w-[1720px] 2xl:max-w-[1800px] mx-auto space-y-8 sm:space-y-12 relative z-10 font-sans">
         
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto space-y-4">
+        <div className="text-center max-w-3xl mx-auto space-y-3 sm:space-y-4">
           <span className="text-xs font-semibold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-3.5 py-1.5 rounded-full inline-block border border-indigo-100">
             Admissions Hub
           </span>
-          <h2 className="font-display font-black text-3xl sm:text-4xl text-slate-900 tracking-tight leading-tight">
+          <h2 className="font-display font-black text-2xl sm:text-4xl text-slate-900 tracking-tight leading-tight">
             Begin Your Academic Journey Today
           </h2>
           <p className="text-slate-600 font-normal text-sm sm:text-base leading-relaxed">
@@ -97,7 +101,7 @@ export default function AdmissionForm({ onSubmitQuery }: AdmissionFormProps) {
         </div>
 
         {/* Wizard Main block */}
-        <div className="max-w-3xl xl:max-w-4xl 2xl:max-w-5xl mx-auto bg-white/90 backdrop-blur-md border border-indigo-100 p-6 md:p-10 xl:p-12 rounded-[32px] shadow-2xl shadow-indigo-100/30 relative font-sans">
+        <div className="max-w-3xl xl:max-w-4xl 2xl:max-w-5xl mx-auto bg-white/90 backdrop-blur-md border border-indigo-100 p-5 sm:p-8 md:p-10 xl:p-12 rounded-[24px] sm:rounded-[32px] shadow-2xl shadow-indigo-100/30 relative font-sans">
           
           <AnimatePresence mode="wait">
             {!isSubmitted ? (
@@ -106,12 +110,12 @@ export default function AdmissionForm({ onSubmitQuery }: AdmissionFormProps) {
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -20 }}
-                className="space-y-6 text-left"
+                className="space-y-5 sm:space-y-6 text-left"
               >
                 {/* Step indicator header */}
-                <div className="flex items-center justify-between pb-4 border-b border-indigo-50/50">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-indigo-50/80">
                   <div className="flex items-center space-x-3">
-                    <span className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center font-bold text-xs text-indigo-700">
+                    <span className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center font-bold text-xs text-indigo-700 shrink-0">
                       0{step}
                     </span>
                     <span className="text-sm font-bold text-slate-900 uppercase tracking-wide">
@@ -124,10 +128,20 @@ export default function AdmissionForm({ onSubmitQuery }: AdmissionFormProps) {
                 {/* Progress bar */}
                 <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
                   <div 
-                    className="bg-gradient-to-r from-indigo-550 via-purple-500 to-pink-500 h-full transition-all duration-300"
+                    className="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 h-full transition-all duration-300"
                     style={{ width: step === 1 ? "50%" : "100%", backgroundColor: "#4f46e5" }}
                   />
                 </div>
+
+                {formError && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2.5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-medium"
+                  >
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <span className="flex-1">{formError}</span>
+                  </div>
+                )}
 
                 {/* STEP 1 FIELDS */}
                 {step === 1 ? (
@@ -143,8 +157,11 @@ export default function AdmissionForm({ onSubmitQuery }: AdmissionFormProps) {
                           type="text"
                           placeholder="e.g. Aayush Sapkota"
                           value={studentName}
-                          onChange={(e) => setStudentName(e.target.value)}
-                          className="w-full bg-white border border-indigo-100 pl-11 pr-4 py-3 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 font-semibold shadow-inner"
+                          onChange={(e) => {
+                            setStudentName(e.target.value);
+                            if (formError) setFormError(null);
+                          }}
+                          className="w-full min-h-[44px] bg-white border border-indigo-100 pl-11 pr-4 py-3 rounded-xl text-sm sm:text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 font-semibold shadow-inner"
                         />
                       </div>
                     </div>
@@ -159,8 +176,11 @@ export default function AdmissionForm({ onSubmitQuery }: AdmissionFormProps) {
                           type="text"
                           placeholder="e.g. Ram Bahadur Sapkota"
                           value={parentName}
-                          onChange={(e) => setParentName(e.target.value)}
-                          className="w-full bg-white border border-indigo-100 pl-11 pr-4 py-3 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 font-semibold shadow-inner"
+                          onChange={(e) => {
+                            setParentName(e.target.value);
+                            if (formError) setFormError(null);
+                          }}
+                          className="w-full min-h-[44px] bg-white border border-indigo-100 pl-11 pr-4 py-3 rounded-xl text-sm sm:text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 font-semibold shadow-inner"
                         />
                       </div>
                     </div>
@@ -174,10 +194,14 @@ export default function AdmissionForm({ onSubmitQuery }: AdmissionFormProps) {
                           <input
                             required
                             type="tel"
+                            inputMode="tel"
                             placeholder="e.g. 98510XXXXX"
                             value={mobileNo}
-                            onChange={(e) => setMobileNo(e.target.value)}
-                            className="w-full bg-white border border-indigo-100 pl-11 pr-4 py-3 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 font-semibold shadow-inner"
+                            onChange={(e) => {
+                              setMobileNo(e.target.value);
+                              if (formError) setFormError(null);
+                            }}
+                            className="w-full min-h-[44px] bg-white border border-indigo-100 pl-11 pr-4 py-3 rounded-xl text-sm sm:text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 font-semibold shadow-inner"
                           />
                         </div>
                       </div>
@@ -192,7 +216,7 @@ export default function AdmissionForm({ onSubmitQuery }: AdmissionFormProps) {
                             placeholder="aayush@gmail.com"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            className="w-full bg-white border border-indigo-100 pl-11 pr-4 py-3 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 font-semibold shadow-inner"
+                            className="w-full min-h-[44px] bg-white border border-indigo-100 pl-11 pr-4 py-3 rounded-xl text-sm sm:text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 font-semibold shadow-inner"
                           />
                         </div>
                       </div>
@@ -202,7 +226,7 @@ export default function AdmissionForm({ onSubmitQuery }: AdmissionFormProps) {
                       <button
                         type="button"
                         onClick={handleProceedNext}
-                        className="px-6 py-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:opacity-95 rounded-2xl text-xs font-bold uppercase tracking-wider cursor-pointer flex items-center space-x-2 transition-all shadow-md shadow-indigo-100 hover:translate-y-[-2px]"
+                        className="w-full sm:w-auto min-h-[46px] px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:opacity-95 rounded-2xl text-xs font-bold uppercase tracking-wider cursor-pointer flex items-center justify-center space-x-2 transition-all shadow-md shadow-indigo-100 sm:hover:translate-y-[-2px]"
                       >
                         <span>Configure school details</span>
                         <ArrowRight className="w-4 h-4" />
@@ -222,7 +246,7 @@ export default function AdmissionForm({ onSubmitQuery }: AdmissionFormProps) {
                         <select
                           value={gradeOfInterest}
                           onChange={(e) => setGradeOfInterest(e.target.value)}
-                          className="w-full bg-white border border-indigo-100 p-3.5 rounded-xl text-xs text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
+                          className="w-full min-h-[44px] bg-white border border-indigo-100 p-3 rounded-xl text-sm sm:text-xs text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
                         >
                           <option value="Kindergarten Foundation Class">Kindergarten Foundation Class</option>
                           <option value="Primary School (Class 1 - 5)">Primary School (Class 1 - 5)</option>
@@ -237,7 +261,7 @@ export default function AdmissionForm({ onSubmitQuery }: AdmissionFormProps) {
                         <select
                           value={district}
                           onChange={(e) => setDistrict(e.target.value)}
-                          className="w-full bg-white border border-indigo-100 p-3.5 rounded-xl text-xs text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
+                          className="w-full min-h-[44px] bg-white border border-indigo-100 p-3 rounded-xl text-sm sm:text-xs text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600"
                         >
                           <option value="Kathmandu">Kathmandu</option>
                           <option value="Bhaktapur">Bhaktapur</option>
@@ -259,30 +283,33 @@ export default function AdmissionForm({ onSubmitQuery }: AdmissionFormProps) {
                           placeholder="e.g. Sagarmatha School, Kathmandu"
                           value={previousSchool}
                           onChange={(e) => setPreviousSchool(e.target.value)}
-                          className="w-full bg-white border border-indigo-100 pl-11 pr-4 py-3 rounded-xl text-xs text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 shadow-inner"
+                          className="w-full min-h-[44px] bg-white border border-indigo-100 pl-11 pr-4 py-3 rounded-xl text-sm sm:text-xs text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 shadow-inner"
                         />
                       </div>
                     </div>
 
                     <div className="p-3.5 bg-indigo-50/50 border border-indigo-100 rounded-2xl flex items-start space-x-2.5">
-                      <ShieldCheck className="w-4.5 h-4.5 text-indigo-600 shrink-0 mt-0.5" />
-                      <p className="text-[11px] text-slate-600 leading-normal font-medium">
-                        Your data is safe under school policies. It will directly propagate into Principal Vani Pradhan's CMS review dashboard securely.
+                      <ShieldCheck className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                      <p className="text-xs text-slate-600 leading-normal font-medium">
+                        Your data is safe under school policies. It will directly propagate into Principal Vani Pradhan&apos;s CMS review dashboard securely.
                       </p>
                     </div>
 
-                    <div className="flex justify-between pt-4">
+                    <div className="flex flex-col-reverse sm:flex-row justify-between gap-3 pt-4">
                       <button
                         type="button"
-                        onClick={() => setStep(1)}
-                        className="px-5 py-3.5 bg-slate-150 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold cursor-pointer border border-indigo-50"
+                        onClick={() => {
+                          setFormError(null);
+                          setStep(1);
+                        }}
+                        className="w-full sm:w-auto min-h-[46px] px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold cursor-pointer border border-indigo-100 transition-colors"
                       >
                         BACK TO STEP 1
                       </button>
 
                       <button
                         type="submit"
-                        className="px-6 py-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white font-bold rounded-2xl text-xs uppercase cursor-pointer flex items-center space-x-2 transition-all shadow-md shadow-indigo-100"
+                        className="w-full sm:w-auto min-h-[46px] px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:opacity-95 text-white font-bold rounded-2xl text-xs uppercase cursor-pointer flex items-center justify-center space-x-2 transition-all shadow-md shadow-indigo-100"
                       >
                         <FileCheck2 className="w-4 h-4 text-purple-200" />
                         <span>SUBMIT REGISTRATION QUERY</span>
@@ -327,15 +354,15 @@ export default function AdmissionForm({ onSubmitQuery }: AdmissionFormProps) {
                     )}&body=${encodeURIComponent(
                       `Dear Administrator,\n\nI am submitting an official registration query for Shristi Academy (Mid-Baneshwor, Kathmandu).\n\nDetails:\n- Student: ${studentName}\n- Parent Name: ${parentName}\n- Group/Grade: ${gradeOfInterest}\n- Contact Number: ${mobileNo}\n- Contact Email: ${email || "None"}\n- Previous Institution: ${previousSchool || "N/A"}\n- District: ${district}\n\nPlease help us complete formal verification.\n\nWarm regards,\n${parentName}`
                     )}`}
-                    className="w-full sm:w-auto px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs flex items-center justify-center space-x-2 transition-all shadow-md cursor-pointer hover:translate-y-[-1.5px]"
+                    className="w-full sm:w-auto min-h-[46px] px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs flex items-center justify-center space-x-2 transition-all shadow-md cursor-pointer sm:hover:translate-y-[-1.5px]"
                   >
                     <Mail className="w-3.5 h-3.5 text-indigo-200" />
-                    <span>EMATCH DISPATCH EMAIL</span>
+                    <span>SEND VIA EMAIL</span>
                   </a>
 
                   <button
                     onClick={handleResetForm}
-                    className="w-full sm:w-auto px-5 py-3 bg-white text-slate-700 border border-indigo-150 hover:bg-[#FAF9F6] font-bold rounded-xl text-xs transition-colors cursor-pointer shadow-sm"
+                    className="w-full sm:w-auto min-h-[46px] px-5 py-3 bg-white text-slate-700 border border-indigo-200 hover:bg-[#FAF9F6] font-bold rounded-xl text-xs transition-colors cursor-pointer shadow-sm"
                   >
                     SUBMIT ANOTHER QUERY
                   </button>

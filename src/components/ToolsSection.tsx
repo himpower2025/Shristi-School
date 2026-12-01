@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { 
   Calendar, Clock, MapPin, Upload, Trash2, Plus, 
-  FileText, CalendarDays, Eye, RefreshCw, AlertCircle, Info, Download, Trash, Sparkles, ChevronLeft, ChevronRight, X,
-  Grid, ListFilter, CheckCircle2
+  FileText, CalendarDays, Eye, Download, Trash, Sparkles, ChevronLeft, ChevronRight, X
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { SchoolEvent } from "../types";
@@ -21,7 +20,7 @@ interface ToolsSectionProps {
   onDeleteEvent?: (id: string) => void;
 }
 
-// Default events are empty as requested ("가짜 데이터는 넣지 맙시다")
+// Default events are empty
 export const DEFAULT_EVENTS: SchoolEvent[] = [];
 
 export default function ToolsSection({ isAdmin = false, events: propsEvents, onAddEvent, onDeleteEvent }: ToolsSectionProps) {
@@ -42,12 +41,12 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
   }, [propsEvents]);
 
   const [calendarImage, setCalendarImage] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"grid" | "poster">("grid");
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
+  const [statusBanner, setStatusBanner] = useState<{ type: "success" | "info" | "error"; text: string } | null>(null);
   
   // Real-world current month and year
   const [currentMonthIndex, setCurrentMonthIndex] = useState<number>(() => new Date().getMonth());
-  const [currentYear, setCurrentYear] = useState<number>(() => new Date().getFullYear());
+  const [currentYear] = useState<number>(() => new Date().getFullYear());
   const [filterMode, setFilterMode] = useState<"month" | "by-month" | "all">("month");
 
   const [selectedDayEvents, setSelectedDayEvents] = useState<SchoolEvent[]>([]);
@@ -65,6 +64,20 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
   const [newEventDesc, setNewEventDesc] = useState("");
   const [newEventType, setNewEventType] = useState<"Sports" | "Academic" | "Excursion" | "Ceremony">("Academic");
 
+  useEffect(() => {
+    if (!isPreviewModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsPreviewModalOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isPreviewModalOpen]);
+
   // Load from local storage and sync in real time
   useEffect(() => {
     const loadCalendarData = () => {
@@ -75,7 +88,7 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
         try {
           const parsed = JSON.parse(cachedEvents);
           setEvents(Array.isArray(parsed) ? parsed : []);
-        } catch (_) {
+        } catch {
           setEvents([]);
         }
       } else {
@@ -156,7 +169,7 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
 
   const handleDownloadCalendarPoster = () => {
     if (!calendarImage) {
-      alert("No official calendar poster has been uploaded yet.");
+      setStatusBanner({ type: "info", text: "No official calendar poster has been uploaded yet." });
       return;
     }
     const a = document.createElement("a");
@@ -173,7 +186,7 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
     if (!file) return;
 
     if (file.size > 15 * 1024 * 1024) {
-      alert("File is too large! Please choose a file smaller than 15MB.");
+      setStatusBanner({ type: "error", text: "File is too large. Please choose a file smaller than 15MB." });
       return;
     }
 
@@ -182,13 +195,11 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
       setCalendarImage(base64String);
       try {
         localStorage.setItem("shristi_calendar_uploaded_image", base64String);
-      } catch (_) {}
+      } catch {}
       window.dispatchEvent(new Event("shristi_calendar_updated"));
-      
-      // Auto-trigger Gemini AI parsing when admin uploads official calendar document
       handleAIParseCalendar(base64String);
-    } catch (err) {
-      alert("Failed to process uploaded file. Please select a valid JPG, PNG or PDF.");
+    } catch {
+      setStatusBanner({ type: "error", text: "Failed to process uploaded file. Please select a valid JPG, PNG, or PDF." });
     }
   };
 
@@ -208,17 +219,16 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
       });
 
       if (!res.ok) {
-        let errorMsg = "API endpoint unavailable on static hosting";
+        let errorMsg = "API endpoint unavailable";
         try {
           const errorData = await res.json();
           errorMsg = errorData.error || errorMsg;
-        } catch (_) {}
+        } catch {}
         throw new Error(errorMsg);
       }
 
       const data = await res.json();
       if (data.events && Array.isArray(data.events)) {
-        // Map dynamic events
         const parsedEvents: SchoolEvent[] = data.events.map((evt: any, idx: number) => ({
           id: `ai-${Date.now()}-${idx}`,
           title: evt.title || "Unnamed Event",
@@ -226,23 +236,29 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
           endDate: evt.endDate || undefined,
           time: evt.time || "All Day",
           location: evt.location || "School Premises",
-          description: evt.description || "Auto-parsed from uploaded official academic calendar document via Gemini AI.",
+          description: evt.description || "Auto-parsed from uploaded official academic calendar document.",
           type: (["Sports", "Academic", "Excursion", "Ceremony"].includes(evt.type) ? evt.type : "Academic") as any
         }));
 
         if (parsedEvents.length > 0) {
-          // Merge dynamic events without overwriting
           const merged = [...parsedEvents, ...events];
           saveEvents(merged);
-          alert(`🎉 AI Sync Successful! Successfully extracted ${parsedEvents.length} academic calendar events from your uploaded document!\n\nThe extracted events have been dynamically linked to the monthly calendar and event list.`);
+          setStatusBanner({
+            type: "success",
+            text: `Synced ${parsedEvents.length} academic calendar events from your uploaded document.`
+          });
         } else {
-          alert("No parseable events were detected in the uploaded document. Please ensure the document is clear and readable.");
+          setStatusBanner({
+            type: "info",
+            text: "No parseable events were detected in the uploaded document. You can add events manually below."
+          });
         }
-        setActiveTab("grid");
       }
-    } catch (error: any) {
-      console.log("AI parsing notice:", error.message);
-      alert(`📅 Official Calendar Document Saved Successfully!\n\nYour calendar poster image is now live on the website.\n(Note: You can also manually add or edit calendar events anytime using the 'Add New Event' form below.)`);
+    } catch {
+      setStatusBanner({
+        type: "success",
+        text: "Official calendar poster saved and displayed on the website. You can also add events manually below."
+      });
     } finally {
       setIsParsing(false);
     }
@@ -253,14 +269,14 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
     setCalendarImage(null);
     localStorage.removeItem("shristi_calendar_uploaded_image");
     window.dispatchEvent(new Event("shristi_calendar_updated"));
-    setActiveTab("grid");
+    setStatusBanner({ type: "info", text: "Official calendar poster removed." });
   };
 
   // Add event handler
   const handleAddEvent = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newEventTitle.trim() || !newEventDate.trim()) {
-      alert("Please provide at least a title and a scheduled date.");
+      setStatusBanner({ type: "error", text: "Please provide at least an event title and a scheduled date." });
       return;
     }
 
@@ -282,7 +298,7 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
       saveEvents(updated);
     }
 
-    // reset fields
+    setStatusBanner({ type: "success", text: `Added event "${added.title}" to the school calendar.` });
     setNewEventTitle("");
     setNewEventDate("");
     setNewEventEndDate("");
@@ -413,82 +429,111 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
   })).filter(m => m.count > 0 && m.monthIndex !== currentMonthIndex);
 
   return (
-    <section className="py-20 px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 bg-transparent relative overflow-hidden" id="portal-tools">
+    <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 bg-transparent relative overflow-hidden" id="portal-tools">
       {/* Ambient background blur circles */}
-      <div className="absolute top-[20%] left-[-10%] w-[350px] h-[350px] rounded-full bg-indigo-100/20 blur-[100px] pointer-events-none" />
-      <div className="absolute bottom-[10%] right-[-10%] w-[350px] h-[350px] rounded-full bg-pink-100/20 blur-[100px] pointer-events-none" />
+      <div className="absolute top-[20%] left-[-10%] w-[320px] h-[320px] rounded-full bg-indigo-100/20 blur-[100px] pointer-events-none" />
+      <div className="absolute bottom-[10%] right-[-10%] w-[320px] h-[320px] rounded-full bg-pink-100/20 blur-[100px] pointer-events-none" />
 
-      <div className="max-w-[1720px] 2xl:max-w-[1800px] mx-auto space-y-12 relative z-10">
+      <div className="max-w-[1720px] 2xl:max-w-[1800px] mx-auto space-y-8 sm:space-y-12 relative z-10">
         
         {/* Header Title block */}
-        <div className="text-center max-w-3xl mx-auto space-y-4">
-          <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-4 py-1.5 rounded-full inline-block border border-indigo-100/40">
+        <div className="text-center max-w-3xl mx-auto space-y-3 sm:space-y-4">
+          <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-3.5 sm:px-4 py-1.5 rounded-full inline-block border border-indigo-100/40">
             📅 Academic Calendar Hub
           </span>
-          <h2 className="font-display font-black text-3xl sm:text-4xl text-[#0b1329] tracking-tight leading-tight">
+          <h2 className="font-display font-black text-2xl sm:text-3xl lg:text-4xl text-[#0b1329] tracking-tight leading-tight">
             Schedule of Events & Official Calendar
           </h2>
-          <p className="text-slate-500 font-medium text-sm sm:text-base leading-relaxed">
-            Stay aligned with Shristi Academy's key seasonal terms, extracurricular celebrations, and national holiday notices. Download or upload formal calendar schedules below.
+          <p className="text-slate-600 font-medium text-xs sm:text-sm lg:text-base leading-relaxed">
+            Stay aligned with Shristi Academy's key seasonal terms, extracurricular celebrations, and national holiday notices.
           </p>
         </div>
 
+        {/* Inline Status Banner */}
+        <AnimatePresence>
+          {statusBanner && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className={`max-w-3xl mx-auto p-3.5 sm:p-4 rounded-2xl border flex items-center justify-between gap-3 text-xs font-bold shadow-sm ${
+                statusBanner.type === "error"
+                  ? "bg-rose-50 border-rose-200 text-rose-800"
+                  : statusBanner.type === "success"
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  : "bg-indigo-50 border-indigo-200 text-indigo-800"
+              }`}
+            >
+              <span>{statusBanner.text}</span>
+              <button
+                type="button"
+                onClick={() => setStatusBanner(null)}
+                aria-label="Dismiss notification"
+                className="p-1 rounded-lg hover:bg-black/5 shrink-0 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Unified Responsive Grid layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-stretch">
           
-          {/* LEFT COLUMN: School Calendar & Tabbed Display */}
-          <div className="lg:col-span-7 bg-[#FAF9F6] border border-indigo-50/70 p-4 sm:p-6 md:p-8 rounded-[32px] shadow-xl shadow-indigo-100/5 space-y-6 text-left flex flex-col justify-between">
+          {/* LEFT COLUMN: School Calendar */}
+          <div className="lg:col-span-7 bg-[#FAF9F6] border border-indigo-100/70 p-4 sm:p-6 md:p-8 rounded-[24px] sm:rounded-[32px] shadow-xl shadow-indigo-100/5 space-y-5 sm:space-y-6 text-left flex flex-col justify-between">
             
-            <div className="space-y-5">
+            <div className="space-y-4 sm:space-y-5">
               
               {/* Header section with Action Buttons */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-indigo-50/70 pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-indigo-100/60 pb-4">
                 <div className="flex items-center space-x-3">
-                  <div className="p-2.5 bg-indigo-50 text-indigo-600 border border-indigo-100/50 rounded-xl">
+                  <div className="p-2.5 bg-indigo-50 text-indigo-600 border border-indigo-100/50 rounded-xl shrink-0">
                     <CalendarDays className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-display font-black text-lg text-slate-900 leading-tight">Official Calendar Board</h3>
-                    <p className="text-[10px] text-slate-400 font-mono font-bold uppercase">Academic Session: 2026 Gregorian / 2083 BS</p>
+                    <h3 className="font-display font-black text-base sm:text-lg text-slate-900 leading-tight">Official Calendar Board</h3>
+                    <p className="text-[10px] text-slate-500 font-mono font-bold uppercase">Academic Session: 2026 Gregorian / 2083 BS</p>
                   </div>
                 </div>
 
                 {/* Header Action Buttons for Official Poster */}
-                <div className="flex flex-wrap items-center gap-2">
-                  {calendarImage && (
-                    <>
-                      <button
-                        onClick={handleDownloadCalendarPoster}
-                        className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-mono text-xs font-black rounded-xl flex items-center space-x-1.5 transition-all shadow-sm cursor-pointer"
-                        title="Download official school calendar poster"
-                      >
-                        <Download className="w-4 h-4 text-emerald-200" />
-                        <span>DOWNLOAD CALENDAR POSTER</span>
-                      </button>
+                {calendarImage && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleDownloadCalendarPoster}
+                      className="px-3.5 py-2 min-h-[40px] bg-emerald-600 hover:bg-emerald-700 text-white font-mono text-[11px] sm:text-xs font-black rounded-xl flex items-center space-x-1.5 transition-all shadow-sm cursor-pointer"
+                      title="Download official school calendar poster"
+                    >
+                      <Download className="w-4 h-4 text-emerald-200 shrink-0" />
+                      <span>DOWNLOAD POSTER</span>
+                    </button>
 
-                      <button
-                        onClick={() => setIsPreviewModalOpen(true)}
-                        className="px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 font-mono text-xs font-bold rounded-xl border border-slate-200 flex items-center space-x-1.5 transition-all shadow-sm cursor-pointer"
-                        title="Preview official print poster"
-                      >
-                        <Eye className="w-4 h-4 text-indigo-600" />
-                        <span>VIEW POSTER</span>
-                      </button>
-                    </>
-                  )}
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsPreviewModalOpen(true)}
+                      className="px-3 py-2 min-h-[40px] bg-white hover:bg-slate-50 text-slate-700 font-mono text-[11px] sm:text-xs font-bold rounded-xl border border-slate-200 flex items-center space-x-1.5 transition-all shadow-sm cursor-pointer"
+                      title="Preview official print poster"
+                    >
+                      <Eye className="w-4 h-4 text-indigo-600 shrink-0" />
+                      <span>VIEW POSTER</span>
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Status Banner when Official Poster is uploaded */}
               {calendarImage && (
-                <div className="p-3 bg-indigo-50/80 border border-indigo-100/70 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-indigo-900 font-medium">
+                <div className="p-3 bg-indigo-50/80 border border-indigo-100/70 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-indigo-900 font-medium">
                   <div className="flex items-center space-x-2">
                     <Sparkles className="w-4 h-4 text-pink-500 shrink-0 animate-pulse" />
-                    <span>Official Academic Calendar poster uploaded & synchronized with calendar grid below!</span>
+                    <span>Official Academic Calendar poster uploaded & synchronized!</span>
                   </div>
                   <button
+                    type="button"
                     onClick={handleDownloadCalendarPoster}
-                    className="text-[11px] font-mono font-bold text-emerald-700 hover:text-emerald-800 underline flex items-center space-x-1 cursor-pointer shrink-0"
+                    className="text-[11px] font-mono font-bold text-emerald-700 hover:text-emerald-800 underline flex items-center space-x-1 cursor-pointer shrink-0 self-start sm:self-auto"
                   >
                     <Download className="w-3 h-3" />
                     <span>Download Poster File</span>
@@ -497,20 +542,20 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
               )}
 
               {/* Interactive Monthly Grid View */}
-              <div className="space-y-4">
+              <div className="space-y-3.5 sm:space-y-4">
                 
-                {/* 12-Month Ribbon Navigator with Live Event Badges */}
+                {/* 12-Month Ribbon Navigator */}
                 <div className="bg-white p-2.5 rounded-2xl border border-indigo-100/70 shadow-sm space-y-2">
-                  <div className="flex items-center justify-between px-1 text-[11px] font-bold text-slate-600">
+                  <div className="flex items-center justify-between px-1 text-[11px] font-bold text-slate-600 gap-2">
                     <span className="flex items-center gap-1.5 text-indigo-700 font-display">
-                      <Calendar className="w-3.5 h-3.5" />
-                      <span>12-Month Calendar Bar:</span>
+                      <Calendar className="w-3.5 h-3.5 shrink-0" />
+                      <span>12-Month Calendar Bar</span>
                     </span>
-                    <span className="text-[10px] font-mono text-slate-400">
-                      Click any month to inspect events
+                    <span className="text-[10px] font-mono text-slate-400 hidden sm:inline">
+                      Tap any month to inspect events
                     </span>
                   </div>
-                  <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 scrollbar-thin">
+                  <div className="flex items-center space-x-1.5 overflow-x-auto pb-1">
                     {MONTH_SHORT_NAMES.map((name, idx) => {
                       const count = getEventCountForMonth(idx, currentYear);
                       const isSelected = currentMonthIndex === idx;
@@ -523,17 +568,17 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                             setSelectedDayNumber(null);
                             setSelectedDayEvents([]);
                           }}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold flex items-center space-x-1.5 shrink-0 transition-all cursor-pointer ${
+                          className={`px-3 py-2 min-h-[38px] rounded-xl text-xs font-mono font-bold flex items-center space-x-1.5 shrink-0 transition-all cursor-pointer ${
                             isSelected
-                              ? "bg-indigo-600 text-white shadow-md shadow-indigo-200 font-black scale-[1.02]"
+                              ? "bg-indigo-600 text-white shadow-md shadow-indigo-200 font-black"
                               : count > 0
                               ? "bg-indigo-50/90 text-indigo-900 hover:bg-indigo-100 border border-indigo-200/60"
-                              : "text-slate-500 hover:bg-slate-100 hover:text-slate-800 bg-slate-50/70"
+                              : "text-slate-600 hover:bg-slate-100 hover:text-slate-800 bg-slate-50/70"
                           }`}
                         >
                           <span>{name}</span>
                           {count > 0 && (
-                            <span className={`text-[9.5px] px-1.5 py-0.2 rounded-full font-black ${
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-black ${
                               isSelected ? "bg-white text-indigo-700" : "bg-indigo-600 text-white"
                             }`}>
                               {count}
@@ -546,11 +591,13 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                 </div>
 
                 {/* Calendar Month Navigation Header */}
-                <div className="flex items-center justify-between bg-white px-4 py-3 rounded-2xl border border-indigo-100/40 shadow-sm">
+                <div className="flex items-center justify-between bg-white px-3 sm:px-4 py-2.5 sm:py-3 rounded-2xl border border-indigo-100/60 shadow-sm">
                   <button
+                    type="button"
                     onClick={prevMonth}
-                    className="p-1.5 hover:bg-slate-50 text-slate-600 rounded-lg transition-colors cursor-pointer"
+                    className="min-w-[40px] min-h-[40px] flex items-center justify-center hover:bg-slate-100 text-slate-700 rounded-xl transition-colors cursor-pointer"
                     title="Previous Month"
+                    aria-label="Previous Month"
                   >
                     <ChevronLeft className="w-5 h-5" />
                   </button>
@@ -563,28 +610,30 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                     </span>
                   </div>
                   <button
+                    type="button"
                     onClick={nextMonth}
-                    className="p-1.5 hover:bg-slate-50 text-slate-600 rounded-lg transition-colors cursor-pointer"
+                    className="min-w-[40px] min-h-[40px] flex items-center justify-center hover:bg-slate-100 text-slate-700 rounded-xl transition-colors cursor-pointer"
                     title="Next Month"
+                    aria-label="Next Month"
                   >
                     <ChevronRight className="w-5 h-5" />
                   </button>
                 </div>
 
                 {/* Grid Days Header */}
-                <div className="grid grid-cols-7 gap-1.5 text-center">
+                <div className="grid grid-cols-7 gap-1 sm:gap-1.5 text-center">
                   {DAYS_OF_WEEK.map((day) => (
-                    <div key={day} className="text-[10px] font-mono font-black uppercase text-slate-400 py-1">
+                    <div key={day} className="text-[10px] font-mono font-black uppercase text-slate-500 py-1">
                       {day}
                     </div>
                   ))}
                 </div>
 
                 {/* Grid cells */}
-                <div className="grid grid-cols-7 gap-1.5">
+                <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
                   {calendarCells.map((dayNum, cellIdx) => {
                     if (dayNum === null) {
-                      return <div key={`empty-${cellIdx}`} className="aspect-square bg-slate-100/30 rounded-xl" />;
+                      return <div key={`empty-${cellIdx}`} className="min-h-[40px] sm:min-h-[44px] aspect-square bg-slate-100/40 rounded-xl" />;
                     }
 
                     const dayEvents = getEventsOnDay(dayNum);
@@ -594,21 +643,22 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                     return (
                       <button
                         key={`day-${dayNum}`}
+                        type="button"
                         onClick={() => handleSelectDay(dayNum)}
-                        className={`aspect-square rounded-xl border flex flex-col items-center justify-center relative p-1 transition-all cursor-pointer ${
+                        className={`min-h-[40px] sm:min-h-[44px] aspect-square rounded-xl border flex flex-col items-center justify-center relative p-1 transition-all cursor-pointer ${
                           isSelected 
-                            ? "bg-indigo-600 border-indigo-700 text-white shadow-md scale-105" 
+                            ? "bg-indigo-600 border-indigo-700 text-white shadow-md scale-[1.03]" 
                             : hasEvents 
-                            ? "bg-white border-indigo-100 hover:border-indigo-300 text-slate-850 shadow-sm font-black"
-                            : "bg-white/60 border-slate-100 hover:border-slate-300 text-slate-600 font-semibold"
+                            ? "bg-white border-indigo-200 hover:border-indigo-400 text-slate-900 shadow-sm font-black"
+                            : "bg-white/70 border-slate-100 hover:border-slate-300 text-slate-600 font-semibold"
                         }`}
                       >
-                        <span className="text-xs">{dayNum}</span>
+                        <span className="text-xs sm:text-sm leading-none">{dayNum}</span>
                         
-                        {/* Event Markers / Indicator Dots */}
+                        {/* Event Indicator Dots */}
                         {hasEvents && (
                           <div className="flex gap-0.5 mt-1">
-                            {dayEvents.map((evt) => {
+                            {dayEvents.slice(0, 3).map((evt) => {
                               let dotColor = "bg-indigo-500";
                               if (evt.type === "Sports") dotColor = "bg-green-500";
                               if (evt.type === "Excursion") dotColor = "bg-amber-500";
@@ -616,7 +666,7 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                               return (
                                 <span 
                                   key={evt.id} 
-                                  className={`w-1 h-1 rounded-full ${isSelected ? "bg-white" : dotColor}`} 
+                                  className={`w-1.5 h-1.5 rounded-full ${isSelected ? "bg-white" : dotColor}`} 
                                 />
                               );
                             })}
@@ -634,13 +684,13 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 10 }}
-                      className="bg-white border border-indigo-100/70 p-4 rounded-2xl shadow-sm space-y-3"
+                      className="bg-white border border-indigo-100/70 p-3.5 sm:p-4 rounded-2xl shadow-sm space-y-3"
                     >
-                      <div className="flex justify-between items-center border-b border-indigo-50 pb-2">
+                      <div className="flex flex-wrap justify-between items-center gap-2 border-b border-indigo-50 pb-2">
                         <h4 className="font-display font-black text-xs sm:text-sm text-slate-900">
                           Schedule on {MONTH_NAMES[currentMonthIndex]} {selectedDayNumber}, {currentYear}
                         </h4>
-                        <span className="text-[9px] font-mono font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">
                           {selectedDayEvents.length} Event(s)
                         </span>
                       </div>
@@ -649,14 +699,14 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                         <div className="space-y-3">
                           {selectedDayEvents.map((evt) => (
                             <div key={evt.id} className="text-xs space-y-1 bg-[#FAF9F6] p-3 rounded-xl border border-indigo-50/50">
-                              <div className="flex justify-between items-start">
+                              <div className="flex flex-wrap justify-between items-start gap-2">
                                 <h5 className="font-black text-slate-800">{evt.title}</h5>
-                                <span className="text-[8.5px] font-mono text-indigo-700 font-black bg-indigo-50 border border-indigo-100/50 py-0.2 px-1.5 rounded uppercase tracking-wider shrink-0">
+                                <span className="text-[9px] font-mono text-indigo-700 font-black bg-indigo-50 border border-indigo-100/50 py-0.5 px-1.5 rounded uppercase tracking-wider shrink-0">
                                   {evt.type}
                                 </span>
                               </div>
-                              <p className="text-slate-500 font-semibold">{evt.description}</p>
-                              <div className="flex flex-wrap gap-x-4 gap-y-1 text-[9.5px] text-slate-400 font-mono font-bold pt-1 border-t border-slate-100">
+                              <p className="text-slate-600 font-semibold">{evt.description}</p>
+                              <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-slate-500 font-mono font-bold pt-1 border-t border-slate-100">
                                 <span className="flex items-center gap-1"><Clock className="w-3 h-3 text-indigo-500" />{evt.time}</span>
                                 <span className="flex items-center gap-1"><MapPin className="w-3 h-3 text-pink-500" />{evt.location}</span>
                               </div>
@@ -673,25 +723,25 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                 </AnimatePresence>
               </div>
 
-              {/* AI Parsing Dynamic UI Bar (Available when calendarImage is uploaded) */}
+              {/* AI Parsing Dynamic UI Bar */}
               {calendarImage && (
-                <div className="bg-indigo-50 border border-indigo-100/50 p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 text-left">
+                <div className="bg-indigo-50 border border-indigo-100/50 p-3.5 sm:p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left">
                   <div>
                     <h4 className="font-extrabold text-indigo-950 text-xs flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-pink-500 animate-pulse" />
+                      <Sparkles className="w-4 h-4 text-pink-500 shrink-0 animate-pulse" />
                       AI Academic Calendar Extractor
                     </h4>
-                    <p className="text-[10.5px] text-slate-500 font-semibold leading-normal">
-                      Let Gemini automatically read your uploaded calendar image and populate the interactive timeline & monthly grid in seconds!
+                    <p className="text-[11px] text-slate-600 font-semibold leading-normal">
+                      Automatically read your uploaded calendar image and populate the monthly grid.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleAIParseCalendar()}
                     disabled={isParsing}
-                    className="shrink-0 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-mono font-black text-[10.5px] px-4.5 py-2.5 rounded-xl transition-all hover:scale-[1.03] active:scale-95 disabled:opacity-50 disabled:pointer-events-none cursor-pointer shadow-md select-none"
+                    className="w-full sm:w-auto min-h-[40px] shrink-0 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-mono font-black text-[10.5px] px-4 py-2.5 rounded-xl transition-all disabled:opacity-50 disabled:pointer-events-none cursor-pointer shadow-md select-none"
                   >
-                    {isParsing ? "PARSING WITH AI..." : "✨ EXTRACT WITH AI"}
+                    {isParsing ? "PARSING..." : "✨ EXTRACT EVENTS"}
                   </button>
                 </div>
               )}
@@ -700,17 +750,10 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
 
             {/* Admin Upload controls box */}
             {isAdmin ? (
-              <div className="bg-[#FAF9F6]/50 border-t border-indigo-50/70 pt-5 space-y-3.5 mt-5">
-                <div className="flex items-center space-x-1.5 text-xs text-indigo-800 bg-indigo-50/50 p-3 rounded-xl border border-indigo-100/40">
-                  <Info className="w-4 h-4 text-indigo-600 shrink-0" />
-                  <p className="font-bold">
-                    You are in <strong className="text-indigo-600">Administrator View</strong>. Uploading an official 1-year calendar poster (JPG/PNG/PDF) will automatically run AI extraction to update both the left calendar grid and right cards.
-                  </p>
-                </div>
-
+              <div className="bg-[#FAF9F6]/50 border-t border-indigo-100/60 pt-4 sm:pt-5 space-y-3 mt-4">
                 <div className="flex flex-wrap gap-2.5">
-                  <label className="flex-grow flex items-center justify-center space-x-2 bg-indigo-600 hover:bg-indigo-700 text-white font-mono font-black text-xs px-5 py-3 rounded-xl cursor-pointer shadow-md shadow-indigo-100 transition-all select-none">
-                    <Upload className="w-4 h-4 text-pink-300" />
+                  <label className="flex-grow min-h-[44px] flex items-center justify-center space-x-2 bg-indigo-600 hover:bg-indigo-700 text-white font-mono font-black text-xs px-4 sm:px-5 py-3 rounded-xl cursor-pointer shadow-md shadow-indigo-100 transition-all select-none">
+                    <Upload className="w-4 h-4 text-pink-300 shrink-0" />
                     <span>UPLOAD CALENDAR (PDF / IMAGE)</span>
                     <input 
                       type="file" 
@@ -724,7 +767,7 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                     <button
                       type="button"
                       onClick={handleRemoveImage}
-                      className="px-4 py-3 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-mono font-black border border-rose-100 cursor-pointer transition-colors"
+                      className="min-h-[44px] px-4 py-3 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-mono font-black border border-rose-100 cursor-pointer transition-colors"
                     >
                       <Trash2 className="w-4 h-4 inline mr-1" />
                       REMOVE
@@ -733,9 +776,9 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                 </div>
               </div>
             ) : (
-              <div className="border-t border-slate-100 pt-5 text-center sm:text-left mt-5">
-                <p className="text-[11px] text-slate-400 font-bold leading-relaxed">
-                  * Note: School administrators can log into the Secretariat cabinet to upload an official printed school calendar poster (Image/PDF). AI will automatically process and register the events.
+              <div className="border-t border-slate-100 pt-4 text-center sm:text-left mt-4">
+                <p className="text-[11px] text-slate-500 font-bold leading-relaxed">
+                  * Tap any month or highlighted date above to inspect scheduled school events and holidays.
                 </p>
               </div>
             )}
@@ -743,16 +786,16 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
           </div>
 
           {/* RIGHT COLUMN: Upcoming School Events and Lists */}
-          <div className="lg:col-span-5 bg-white border border-indigo-100 p-4 sm:p-6 md:p-8 rounded-[32px] shadow-xl shadow-indigo-100/5 space-y-6 text-left flex flex-col justify-between relative overflow-hidden">
+          <div className="lg:col-span-5 bg-white border border-indigo-100 p-4 sm:p-6 md:p-8 rounded-[24px] sm:rounded-[32px] shadow-xl shadow-indigo-100/5 space-y-5 sm:space-y-6 text-left flex flex-col justify-between relative overflow-hidden">
             
             <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-indigo-50/70 pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-indigo-100/60 pb-4">
                 <div className="flex items-center space-x-2.5">
-                  <div className="p-2.5 bg-purple-50 text-purple-600 border border-purple-100 rounded-xl">
+                  <div className="p-2.5 bg-purple-50 text-purple-600 border border-purple-100 rounded-xl shrink-0">
                     <Clock className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-display font-black text-lg text-slate-900 leading-tight">Key Events Timeline</h3>
+                    <h3 className="font-display font-black text-base sm:text-lg text-slate-900 leading-tight">Key Events Timeline</h3>
                     <p className="text-[10px] text-slate-400 font-mono font-bold uppercase">Academic & Co-Curricular</p>
                   </div>
                 </div>
@@ -760,31 +803,34 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                 {/* Filter toggle */}
                 <div className="flex flex-wrap bg-indigo-50 p-1 rounded-xl border border-indigo-100/40 select-none text-[11px] font-bold gap-1">
                   <button
+                    type="button"
                     onClick={() => setFilterMode("month")}
-                    className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                    className={`px-2.5 py-1.5 rounded-lg transition-all cursor-pointer ${
                       filterMode === "month"
                         ? "bg-white text-indigo-700 shadow-sm"
-                        : "text-slate-500 hover:text-slate-800"
+                        : "text-slate-600 hover:text-slate-800"
                     }`}
                   >
                     {MONTH_SHORT_NAMES[currentMonthIndex]} ({currentMonthEvents.length})
                   </button>
                   <button
+                    type="button"
                     onClick={() => setFilterMode("by-month")}
-                    className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                    className={`px-2.5 py-1.5 rounded-lg transition-all cursor-pointer ${
                       filterMode === "by-month"
                         ? "bg-white text-indigo-700 shadow-sm"
-                        : "text-slate-500 hover:text-slate-800"
+                        : "text-slate-600 hover:text-slate-800"
                     }`}
                   >
                     By Month
                   </button>
                   <button
+                    type="button"
                     onClick={() => setFilterMode("all")}
-                    className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                    className={`px-2.5 py-1.5 rounded-lg transition-all cursor-pointer ${
                       filterMode === "all"
                         ? "bg-white text-indigo-700 shadow-sm"
-                        : "text-slate-500 hover:text-slate-800"
+                        : "text-slate-600 hover:text-slate-800"
                     }`}
                   >
                     All ({sortedEvents.length})
@@ -793,7 +839,7 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
               </div>
 
               {/* Event Lists with scroll */}
-              <div className="space-y-3.5 max-h-[440px] overflow-y-auto pr-1">
+              <div className="space-y-3.5 max-h-[420px] sm:max-h-[440px] overflow-y-auto pr-1">
                 {filterMode === "by-month" ? (
                   /* GROUPED BY MONTH VIEW */
                   Object.keys(eventsByMonth).length > 0 ? (
@@ -812,18 +858,18 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                           {group.events.map(evt => (
                             <div 
                               key={evt.id}
-                              className="bg-[#FAF9F6] border border-indigo-50/80 p-3.5 rounded-2xl space-y-2 hover:border-indigo-150 transition-all duration-300 relative group"
+                              className="bg-[#FAF9F6] border border-indigo-100/70 p-3.5 rounded-2xl space-y-2 hover:border-indigo-200 transition-all duration-300 relative group"
                             >
-                              <div className="flex justify-between items-start">
+                              <div className="flex flex-wrap justify-between items-start gap-2 pr-7 sm:pr-0">
                                 <span className="text-[9px] font-mono text-indigo-700 font-black bg-indigo-50 border border-indigo-100/50 py-0.5 px-2 rounded uppercase tracking-wider">
                                   {evt.type}
                                 </span>
-                                <div className="flex items-center space-x-1 text-[10px] text-slate-500 font-mono font-bold">
+                                <div className="flex flex-wrap items-center gap-1 text-[10px] text-slate-500 font-mono font-bold">
                                   <Calendar className="w-3.5 h-3.5 text-indigo-500" />
                                   <span>{evt.endDate ? `${evt.date} ~ ${evt.endDate}` : evt.date}</span>
                                   {evt.endDate && (
-                                    <span className="ml-1 px-1.5 py-0.2 bg-amber-100 text-amber-800 rounded font-black text-[9px]">
-                                      Vacation / Multi-day
+                                    <span className="px-1.5 py-0.5 bg-amber-100 text-amber-800 rounded font-black text-[9px]">
+                                      Multi-day
                                     </span>
                                   )}
                                 </div>
@@ -831,26 +877,27 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                               <h4 className="font-black text-xs sm:text-sm text-slate-900">
                                 {evt.title}
                               </h4>
-                              <p className="text-[11px] text-slate-500 leading-relaxed font-semibold">
+                              <p className="text-[11px] text-slate-600 leading-relaxed font-semibold">
                                 {evt.description}
                               </p>
-                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pt-1.5 text-[10px] text-slate-400 border-t border-indigo-50/40 font-mono font-bold">
+                              <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 text-[10px] text-slate-500 border-t border-indigo-50/40 font-mono font-bold">
                                 <div className="flex items-center space-x-1">
-                                  <Clock className="w-3.5 h-3.5 text-indigo-500" />
+                                  <Clock className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
                                   <span>{evt.time}</span>
                                 </div>
-                                <div className="flex items-center space-x-1">
+                                <div className="flex items-center space-x-1 min-w-0">
                                   <MapPin className="w-3.5 h-3.5 text-pink-500 shrink-0" />
-                                  <span className="truncate max-w-[130px]">{evt.location}</span>
+                                  <span className="truncate max-w-[200px] sm:max-w-[180px]">{evt.location}</span>
                                 </div>
                               </div>
                               {isAdmin && (
                                 <button
+                                  type="button"
                                   onClick={() => handleDeleteEvent(evt.id)}
-                                  className="absolute top-2 right-2 p-1.5 bg-rose-50 text-rose-500 hover:bg-rose-100 hover:text-rose-700 rounded-lg transition-colors opacity-0 group-hover:opacity-100 cursor-pointer border border-rose-100 shadow-sm"
+                                  className="absolute top-2 right-2 p-1.5 bg-rose-50 text-rose-500 hover:bg-rose-100 hover:text-rose-700 rounded-lg transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer border border-rose-100 shadow-sm"
                                   title="Delete Event"
                                 >
-                                  <Trash className="w-3 h-3" />
+                                  <Trash className="w-3.5 h-3.5" />
                                 </button>
                               )}
                             </div>
@@ -869,19 +916,19 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                     currentMonthEvents.map((evt) => (
                       <div 
                         key={evt.id}
-                        className="bg-[#FAF9F6] border border-indigo-50/80 p-4 rounded-2xl space-y-2 hover:border-indigo-150 transition-all duration-300 relative group"
+                        className="bg-[#FAF9F6] border border-indigo-100/70 p-3.5 sm:p-4 rounded-2xl space-y-2 hover:border-indigo-200 transition-all duration-300 relative group"
                       >
-                        <div className="flex justify-between items-start">
+                        <div className="flex flex-wrap justify-between items-start gap-2 pr-7 sm:pr-0">
                           <span className="text-[9px] font-mono text-indigo-700 font-black bg-indigo-50 border border-indigo-100/50 py-0.5 px-2 rounded uppercase tracking-wider">
                             {evt.type}
                           </span>
                           
-                          <div className="flex items-center space-x-1 text-[10px] text-slate-500 font-mono font-bold">
+                          <div className="flex flex-wrap items-center gap-1 text-[10px] text-slate-500 font-mono font-bold">
                             <Calendar className="w-3.5 h-3.5 text-indigo-500" />
                             <span>{evt.endDate ? `${evt.date} ~ ${evt.endDate}` : evt.date}</span>
                             {evt.endDate && (
-                              <span className="ml-1 px-1.5 py-0.2 bg-amber-100 text-amber-800 rounded font-black text-[9px]">
-                                Vacation / Multi-day
+                              <span className="px-1.5 py-0.5 bg-amber-100 text-amber-800 rounded font-black text-[9px]">
+                                Multi-day
                               </span>
                             )}
                           </div>
@@ -890,28 +937,29 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                         <h4 className="font-black text-xs sm:text-sm text-slate-900">
                           {evt.title}
                         </h4>
-                        <p className="text-[11px] text-slate-500 leading-relaxed font-semibold">
+                        <p className="text-[11px] text-slate-600 leading-relaxed font-semibold">
                           {evt.description}
                         </p>
 
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pt-1.5 text-[10px] text-slate-400 border-t border-indigo-50/40 font-mono font-bold">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 text-[10px] text-slate-500 border-t border-indigo-50/40 font-mono font-bold">
                           <div className="flex items-center space-x-1">
-                            <Clock className="w-3.5 h-3.5 text-indigo-500" />
+                            <Clock className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
                             <span>{evt.time}</span>
                           </div>
-                          <div className="flex items-center space-x-1">
+                          <div className="flex items-center space-x-1 min-w-0">
                             <MapPin className="w-3.5 h-3.5 text-pink-500 shrink-0" />
-                            <span className="truncate max-w-[130px]">{evt.location}</span>
+                            <span className="truncate max-w-[200px] sm:max-w-[180px]">{evt.location}</span>
                           </div>
                         </div>
 
                         {isAdmin && (
                           <button
+                            type="button"
                             onClick={() => handleDeleteEvent(evt.id)}
-                            className="absolute top-2 right-2 p-1.5 bg-rose-50 text-rose-500 hover:bg-rose-100 hover:text-rose-700 rounded-lg transition-colors opacity-0 group-hover:opacity-100 cursor-pointer border border-rose-100 shadow-sm"
+                            className="absolute top-2 right-2 p-1.5 bg-rose-50 text-rose-500 hover:bg-rose-100 hover:text-rose-700 rounded-lg transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer border border-rose-100 shadow-sm"
                             title="Delete Event"
                           >
-                            <Trash className="w-3 h-3" />
+                            <Trash className="w-3.5 h-3.5" />
                           </button>
                         )}
                       </div>
@@ -934,7 +982,7 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                                 setSelectedDayNumber(null);
                                 setSelectedDayEvents([]);
                               }}
-                              className="px-2.5 py-1 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg text-[10.5px] font-mono font-bold flex items-center space-x-1 cursor-pointer transition-colors shadow-xs"
+                              className="px-2.5 py-1.5 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-mono font-bold flex items-center space-x-1 cursor-pointer transition-colors shadow-xs"
                             >
                               <span>{m.name}</span>
                               <span className="bg-indigo-100 text-indigo-800 text-[9px] px-1 rounded-full font-black">
@@ -944,7 +992,7 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                           ))}
                         </div>
                       ) : (
-                        <p className="text-[10.5px] text-slate-400 italic">No academic events registered yet in this session.</p>
+                        <p className="text-[11px] text-slate-400 italic">No academic events registered yet in this session.</p>
                       )}
                     </div>
                   )
@@ -954,19 +1002,19 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                     sortedEvents.map((evt) => (
                       <div 
                         key={evt.id}
-                        className="bg-[#FAF9F6] border border-indigo-50/80 p-4 rounded-2xl space-y-2 hover:border-indigo-150 transition-all duration-300 relative group"
+                        className="bg-[#FAF9F6] border border-indigo-100/70 p-3.5 sm:p-4 rounded-2xl space-y-2 hover:border-indigo-200 transition-all duration-300 relative group"
                       >
-                        <div className="flex justify-between items-start">
+                        <div className="flex flex-wrap justify-between items-start gap-2 pr-7 sm:pr-0">
                           <span className="text-[9px] font-mono text-indigo-700 font-black bg-indigo-50 border border-indigo-100/50 py-0.5 px-2 rounded uppercase tracking-wider">
                             {evt.type}
                           </span>
                           
-                          <div className="flex items-center space-x-1 text-[10px] text-slate-500 font-mono font-bold">
+                          <div className="flex flex-wrap items-center gap-1 text-[10px] text-slate-500 font-mono font-bold">
                             <Calendar className="w-3.5 h-3.5 text-indigo-500" />
                             <span>{evt.endDate ? `${evt.date} ~ ${evt.endDate}` : evt.date}</span>
                             {evt.endDate && (
-                              <span className="ml-1 px-1.5 py-0.2 bg-amber-100 text-amber-800 rounded font-black text-[9px]">
-                                Vacation / Multi-day
+                              <span className="px-1.5 py-0.5 bg-amber-100 text-amber-800 rounded font-black text-[9px]">
+                                Multi-day
                               </span>
                             )}
                           </div>
@@ -975,28 +1023,29 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                         <h4 className="font-black text-xs sm:text-sm text-slate-900">
                           {evt.title}
                         </h4>
-                        <p className="text-[11px] text-slate-500 leading-relaxed font-semibold">
+                        <p className="text-[11px] text-slate-600 leading-relaxed font-semibold">
                           {evt.description}
                         </p>
 
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pt-1.5 text-[10px] text-slate-400 border-t border-indigo-50/40 font-mono font-bold">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 text-[10px] text-slate-500 border-t border-indigo-50/40 font-mono font-bold">
                           <div className="flex items-center space-x-1">
-                            <Clock className="w-3.5 h-3.5 text-indigo-500" />
+                            <Clock className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
                             <span>{evt.time}</span>
                           </div>
-                          <div className="flex items-center space-x-1">
+                          <div className="flex items-center space-x-1 min-w-0">
                             <MapPin className="w-3.5 h-3.5 text-pink-500 shrink-0" />
-                            <span className="truncate max-w-[130px]">{evt.location}</span>
+                            <span className="truncate max-w-[200px] sm:max-w-[180px]">{evt.location}</span>
                           </div>
                         </div>
 
                         {isAdmin && (
                           <button
+                            type="button"
                             onClick={() => handleDeleteEvent(evt.id)}
-                            className="absolute top-2 right-2 p-1.5 bg-rose-50 text-rose-500 hover:bg-rose-100 hover:text-rose-700 rounded-lg transition-colors opacity-0 group-hover:opacity-100 cursor-pointer border border-rose-100 shadow-sm"
+                            className="absolute top-2 right-2 p-1.5 bg-rose-50 text-rose-500 hover:bg-rose-100 hover:text-rose-700 rounded-lg transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100 cursor-pointer border border-rose-100 shadow-sm"
                             title="Delete Event"
                           >
-                            <Trash className="w-3 h-3" />
+                            <Trash className="w-3.5 h-3.5" />
                           </button>
                         )}
                       </div>
@@ -1017,14 +1066,14 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                   <Plus className="w-3.5 h-3.5 mr-1 text-pink-400" />
                   Add Event Scheduler
                 </h4>
-                <form onSubmit={handleAddEvent} className="space-y-3 font-sans text-xs">
+                <form onSubmit={handleAddEvent} className="space-y-2.5 font-sans text-sm sm:text-xs">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <input 
                       type="text" 
                       placeholder="Event Title (e.g. Summer Vacation / Exam)..."
                       value={newEventTitle}
                       onChange={(e) => setNewEventTitle(e.target.value)}
-                      className="bg-white border border-indigo-100 p-2 rounded-lg text-slate-850 font-bold focus:outline-none col-span-1 sm:col-span-2"
+                      className="bg-white border border-indigo-100 p-2.5 rounded-xl text-slate-800 font-bold focus:outline-none col-span-1 sm:col-span-2 min-h-[40px]"
                     />
                     <input 
                       type="date" 
@@ -1035,28 +1084,28 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                         const p = parseSchoolEventDate(e.target.value);
                         if (p) setCurrentMonthIndex(p.month);
                       }}
-                      className="bg-white border border-indigo-100 p-2 rounded-lg text-slate-850 font-bold focus:outline-none"
+                      className="bg-white border border-indigo-100 p-2.5 rounded-xl text-slate-800 font-bold focus:outline-none min-h-[40px]"
                     />
                     <input 
                       type="date" 
                       placeholder="End Date (Optional)"
                       value={newEventEndDate}
                       onChange={(e) => setNewEventEndDate(e.target.value)}
-                      className="bg-white border border-indigo-100 p-2 rounded-lg text-slate-850 font-bold focus:outline-none"
+                      className="bg-white border border-indigo-100 p-2.5 rounded-xl text-slate-800 font-bold focus:outline-none min-h-[40px]"
                     />
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <input 
                       type="text" 
-                      placeholder="Time..."
+                      placeholder="Time (e.g. 10:00 AM)"
                       value={newEventTime}
                       onChange={(e) => setNewEventTime(e.target.value)}
-                      className="bg-white border border-indigo-100 p-2 rounded-lg text-slate-850 font-bold col-span-2 focus:outline-none"
+                      className="bg-white border border-indigo-100 p-2.5 rounded-xl text-slate-800 font-bold sm:col-span-2 focus:outline-none min-h-[40px]"
                     />
                     <select
                       value={newEventType}
                       onChange={(e) => setNewEventType(e.target.value as any)}
-                      className="bg-white border border-indigo-100 p-2 rounded-lg text-slate-700 font-bold focus:outline-none"
+                      className="bg-white border border-indigo-100 p-2.5 rounded-xl text-slate-700 font-bold focus:outline-none min-h-[40px]"
                     >
                       <option value="Academic">Academic</option>
                       <option value="Sports">Sports</option>
@@ -1064,17 +1113,17 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                       <option value="Ceremony">Ceremony</option>
                     </select>
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <input 
                       type="text" 
                       placeholder="Location..."
                       value={newEventLocation}
                       onChange={(e) => setNewEventLocation(e.target.value)}
-                      className="bg-white border border-indigo-100 p-2 rounded-lg text-slate-850 font-bold col-span-2 focus:outline-none"
+                      className="bg-white border border-indigo-100 p-2.5 rounded-xl text-slate-800 font-bold sm:col-span-2 focus:outline-none min-h-[40px]"
                     />
                     <button
                       type="submit"
-                      className="p-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-mono font-black text-[10px] tracking-wide cursor-pointer shadow-sm text-center"
+                      className="min-h-[40px] p-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-mono font-black text-xs tracking-wide cursor-pointer shadow-sm text-center"
                     >
                       ADD EVENT
                     </button>
@@ -1084,7 +1133,7 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
                     placeholder="Brief description of school event..."
                     value={newEventDesc}
                     onChange={(e) => setNewEventDesc(e.target.value)}
-                    className="w-full bg-white border border-indigo-100 p-2 rounded-lg text-slate-850 font-bold focus:outline-none font-sans"
+                    className="w-full bg-white border border-indigo-100 p-2.5 rounded-xl text-slate-800 font-bold focus:outline-none font-sans min-h-[40px]"
                   />
                 </form>
               </div>
@@ -1099,40 +1148,75 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
       {/* Official Calendar Poster Lightbox Modal */}
       <AnimatePresence>
         {isPreviewModalOpen && calendarImage && (
-          <div className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 animate-fadeIn">
-            <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
-              <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-                <div className="flex items-center space-x-2">
-                  <FileText className="w-5 h-5 text-indigo-600" />
-                  <h3 className="font-display font-black text-slate-900 text-sm sm:text-base">
-                    Official Printed School Academic Calendar
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setIsPreviewModalOpen(false)}
+            className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-md flex items-end sm:items-center justify-center p-2 sm:p-6"
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0, y: 16 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 16 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-[24px] sm:rounded-3xl max-w-4xl w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl border border-slate-200"
+            >
+              <div className="p-3.5 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50 shrink-0">
+                <div className="flex items-center space-x-2 min-w-0">
+                  <FileText className="w-5 h-5 text-indigo-600 shrink-0" />
+                  <h3 className="font-display font-black text-slate-900 text-xs sm:text-base truncate">
+                    Official School Academic Calendar
                   </h3>
                 </div>
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center space-x-2 shrink-0">
                   <button
+                    type="button"
                     onClick={handleDownloadCalendarPoster}
-                    className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-mono text-xs font-black rounded-xl flex items-center space-x-1.5 transition-colors cursor-pointer shadow-sm"
+                    className="hidden sm:flex px-3.5 py-2 min-h-[40px] bg-emerald-600 hover:bg-emerald-700 text-white font-mono text-xs font-black rounded-xl items-center space-x-1.5 transition-colors cursor-pointer shadow-sm"
                   >
                     <Download className="w-3.5 h-3.5 text-emerald-200" />
-                    <span>DOWNLOAD FILE</span>
+                    <span>DOWNLOAD</span>
                   </button>
                   <button
+                    type="button"
                     onClick={() => setIsPreviewModalOpen(false)}
-                    className="p-1.5 hover:bg-slate-200 text-slate-500 hover:text-slate-800 rounded-xl transition-colors cursor-pointer"
+                    aria-label="Close calendar poster"
+                    className="min-w-[44px] min-h-[44px] hover:bg-slate-200 bg-white border border-slate-200 text-slate-600 hover:text-slate-900 rounded-full flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
               </div>
-              <div className="p-4 flex-1 overflow-auto bg-slate-900/5 flex items-center justify-center">
+              <div className="p-3 sm:p-4 flex-1 overflow-auto bg-slate-900/5 flex items-center justify-center">
                 <img
                   src={calendarImage}
                   alt="Official School Academic Calendar Document"
-                  className="max-h-[72vh] object-contain rounded-2xl shadow-md border border-slate-200"
+                  className="max-h-[65dvh] sm:max-h-[72vh] object-contain rounded-2xl shadow-md border border-slate-200"
                 />
               </div>
-            </div>
-          </div>
+              <div className="p-3.5 sm:p-4 border-t border-slate-100 bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleDownloadCalendarPoster}
+                  className="w-full sm:hidden min-h-[44px] px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-mono text-xs font-black rounded-xl flex items-center justify-center space-x-1.5 cursor-pointer"
+                >
+                  <Download className="w-4 h-4 text-emerald-200" />
+                  <span>Download Poster</span>
+                </button>
+                <span className="text-[11px] text-slate-400 hidden sm:inline">
+                  Tap outside or press ESC to return to website
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsPreviewModalOpen(false)}
+                  className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-xl text-xs cursor-pointer transition-colors"
+                >
+                  Close Preview
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
         )}
       </AnimatePresence>
     </section>

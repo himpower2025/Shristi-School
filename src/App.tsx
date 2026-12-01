@@ -621,6 +621,14 @@ export default function App() {
     showToast("✨ All sample notices, events & photos cleared successfully!");
   };
 
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShowScrollTop(window.scrollY > 320);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   // Scroll smoothly to top helper
   const handleScrollTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -717,10 +725,10 @@ export default function App() {
             initial={{ opacity: 0, y: -50, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -50, scale: 0.9 }}
-            className="fixed top-8 left-1/2 -translate-x-1/2 z-50 bg-emerald-600 border border-emerald-500/30 text-white py-3 px-6 rounded-2xl shadow-2xl font-mono text-xs font-semibold flex items-center space-x-2.5 max-w-sm sm:max-w-md"
+            className="fixed top-4 left-4 right-4 sm:top-6 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-50 bg-emerald-600 border border-emerald-500/30 text-white py-3 px-4 sm:px-6 rounded-2xl shadow-2xl font-mono text-xs font-semibold flex items-center space-x-2.5 sm:max-w-md"
           >
             <CheckCircle className="w-4 h-4 text-emerald-100 shrink-0" />
-            <span>{toastMessage}</span>
+            <span className="break-words">{toastMessage}</span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -815,10 +823,10 @@ export default function App() {
                   <WhyShristi />
 
                   {/* Latest Notices & Live Communication Hub Widget */}
-                  <section className="py-20 px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 bg-transparent font-sans" id="home-community-hub">
-                    <div className="max-w-[1720px] 2xl:max-w-[1800px] mx-auto space-y-12">
-                      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200/60 pb-8">
-                        <div className="space-y-2">
+                  <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 bg-transparent font-sans" id="home-community-hub">
+                    <div className="max-w-[1720px] 2xl:max-w-[1800px] mx-auto space-y-8 sm:space-y-12">
+                      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200/60 pb-6 sm:pb-8">
+                        <div className="space-y-2 text-left">
                           <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-pink-600 bg-pink-50 border border-pink-100 px-3 py-1 rounded-md inline-block">
                             Live Communications Hub
                           </span>
@@ -826,28 +834,29 @@ export default function App() {
                             Recent Announcements & Event Alerts
                           </h3>
                           <p className="text-slate-600 text-xs sm:text-sm font-semibold">
-                            Daily updates, emergency notifications, and exam routings from Principal Vani Pradhan's workspace.
+                            Daily updates, emergency notifications, and exam schedules from Principal Vani Pradhan's office.
                           </p>
                         </div>
                         <button
+                          type="button"
                           onClick={() => setCurrentSection("notices")}
-                          className="shrink-0 flex items-center space-x-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-850 bg-indigo-50 hover:bg-indigo-100 px-4.5 py-2.5 rounded-xl transition-all"
+                          className="w-full md:w-auto min-h-[44px] shrink-0 flex items-center justify-center space-x-1.5 text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-5 py-2.5 rounded-xl transition-all cursor-pointer"
                         >
                           <span>Open Notice Board</span>
-                          <Megaphone className="w-4.5 h-4.5 text-indigo-500" />
+                          <Megaphone className="w-4 h-4 text-indigo-600" />
                         </button>
                       </div>
 
                       {/* Display 2 recent notices */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                         {notices.slice(0, 2).map((notice) => (
                           <div 
                             key={notice.id}
-                            className="p-6 bg-white/95 hover:bg-white border border-slate-200/90 rounded-3xl space-y-4 shadow-sm hover:shadow-md transition-all duration-300 group flex flex-col justify-between"
+                            className="p-5 sm:p-6 bg-white/95 hover:bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl space-y-3.5 sm:space-y-4 shadow-sm hover:shadow-md transition-all duration-300 group flex flex-col justify-between text-left"
                           >
                             <div className="space-y-3">
-                              <div className="flex items-center justify-between">
-                                <span className="text-[10.5px] font-mono font-bold text-slate-400 bg-white border border-slate-100 px-2.5 py-1 rounded-lg">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10.5px] font-mono font-bold text-slate-500 bg-white border border-slate-100 px-2.5 py-1 rounded-lg">
                                   {notice.date}
                                 </span>
                                 <span className={`text-[10px] font-semibold font-mono rounded-md px-2 py-0.5 uppercase tracking-wider ${
@@ -860,22 +869,23 @@ export default function App() {
                                 </span>
                               </div>
 
-                              <h4 className="font-display font-black text-sm text-slate-800 leading-snug group-hover:text-indigo-600 transition-colors">
+                              <h4 className="font-display font-black text-sm sm:text-base text-slate-800 leading-snug group-hover:text-indigo-600 transition-colors">
                                 {notice.title}
                               </h4>
 
-                              <p className="text-slate-500 font-medium text-[12px] leading-relaxed line-clamp-3">
+                              <p className="text-slate-600 font-medium text-xs sm:text-[13px] leading-relaxed line-clamp-3">
                                 {notice.content}
                               </p>
                             </div>
 
-                            <div className="pt-4 border-t border-slate-200/40 flex items-center justify-between text-[11px] text-slate-400 font-mono">
-                              <span>By: {notice.author}</span>
+                            <div className="pt-3.5 border-t border-slate-200/40 flex items-center justify-between text-[11px] text-slate-400 font-mono">
+                              <span className="truncate pr-2">By: {notice.author}</span>
                               <button 
+                                type="button"
                                 onClick={() => setCurrentSection("notices")}
-                                className="text-indigo-600 hover:underline font-bold text-[10.5px] flex items-center"
+                                className="text-indigo-600 hover:underline font-bold text-xs flex items-center shrink-0 cursor-pointer py-1"
                               >
-                                Read announcement ➜
+                                Read notice ➜
                               </button>
                             </div>
                           </div>
@@ -893,13 +903,13 @@ export default function App() {
                 </>
               ) : currentSection === "about" ? (
                 <div className="animate-fade-in">
-                  <div className="relative overflow-hidden bg-gradient-to-b from-white/75 via-white/55 to-transparent py-14 text-center border-b border-indigo-100/40 backdrop-blur-xs">
-                    <div className="absolute top-0 left-1/4 w-[280px] h-[280px] rounded-full bg-pink-150/10 blur-[80px] pointer-events-none" />
-                    <div className="absolute top-0 right-1/4 w-[280px] h-[280px] rounded-full bg-indigo-150/15 blur-[80px] pointer-events-none" />
-                    <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-3">
-                      <h2 className="font-display font-black text-3xl md:text-4xl text-slate-900 tracking-tight leading-tight">Corporate Profile & History</h2>
-                      <p className="inline-flex items-center space-x-1.5 bg-indigo-50/70 text-indigo-700 px-4 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider border border-indigo-100/40 shadow-sm">
-                        Nurturing Scholars Since 2016 AD • Mid-Baneshwor, Kathmandu
+                  <div className="relative overflow-hidden bg-gradient-to-b from-white/75 via-white/55 to-transparent py-8 sm:py-12 md:py-14 text-center border-b border-indigo-100/40 backdrop-blur-xs">
+                    <div className="absolute top-0 left-1/4 w-[280px] h-[280px] rounded-full bg-pink-100/20 blur-[80px] pointer-events-none" />
+                    <div className="absolute top-0 right-1/4 w-[280px] h-[280px] rounded-full bg-indigo-100/25 blur-[80px] pointer-events-none" />
+                    <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-2.5">
+                      <h2 className="font-display font-black text-2xl sm:text-3xl md:text-4xl text-slate-900 tracking-tight leading-tight">About Shristi Academy</h2>
+                      <p className="inline-flex items-center space-x-1.5 bg-indigo-50/75 text-indigo-700 px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider border border-indigo-100/40 shadow-sm">
+                        Since 2016 AD • Mid-Baneshwor, Kathmandu
                       </p>
                     </div>
                   </div>
@@ -911,13 +921,13 @@ export default function App() {
                 </div>
               ) : currentSection === "academics" ? (
                 <div className="animate-fade-in">
-                  <div className="relative overflow-hidden bg-gradient-to-b from-white/75 via-white/55 to-transparent py-14 text-center border-b border-indigo-100/40 backdrop-blur-xs">
-                    <div className="absolute top-0 left-1/4 w-[280px] h-[280px] rounded-full bg-pink-150/10 blur-[80px] pointer-events-none" />
-                    <div className="absolute top-0 right-1/4 w-[280px] h-[280px] rounded-full bg-indigo-150/15 blur-[80px] pointer-events-none" />
-                    <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-3">
-                      <h2 className="font-display font-black text-3xl md:text-4xl text-slate-900 tracking-tight leading-tight">Pedagogies & Streams</h2>
-                      <p className="inline-flex items-center space-x-1.5 bg-indigo-50/70 text-indigo-700 px-4 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider border border-indigo-100/40 shadow-sm">
-                        National Syllabus CDC Affiliated Pathways
+                  <div className="relative overflow-hidden bg-gradient-to-b from-white/75 via-white/55 to-transparent py-8 sm:py-12 md:py-14 text-center border-b border-indigo-100/40 backdrop-blur-xs">
+                    <div className="absolute top-0 left-1/4 w-[280px] h-[280px] rounded-full bg-pink-100/20 blur-[80px] pointer-events-none" />
+                    <div className="absolute top-0 right-1/4 w-[280px] h-[280px] rounded-full bg-indigo-100/25 blur-[80px] pointer-events-none" />
+                    <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-2.5">
+                      <h2 className="font-display font-black text-2xl sm:text-3xl md:text-4xl text-slate-900 tracking-tight leading-tight">Classes & Curriculum</h2>
+                      <p className="inline-flex items-center space-x-1.5 bg-indigo-50/75 text-indigo-700 px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider border border-indigo-100/40 shadow-sm">
+                        National CDC Affiliated Programs
                       </p>
                     </div>
                   </div>
@@ -925,13 +935,13 @@ export default function App() {
                 </div>
               ) : currentSection === "notices" ? (
                 <div className="animate-fade-in">
-                  <div className="relative overflow-hidden bg-gradient-to-b from-white/75 via-white/55 to-transparent py-14 text-center border-b border-indigo-100/40 backdrop-blur-xs">
-                    <div className="absolute top-0 left-1/4 w-[280px] h-[280px] rounded-full bg-pink-150/10 blur-[80px] pointer-events-none" />
-                    <div className="absolute top-0 right-1/4 w-[280px] h-[280px] rounded-full bg-indigo-150/15 blur-[80px] pointer-events-none" />
-                    <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-3">
-                      <h2 className="font-display font-black text-3xl md:text-4xl text-slate-900 tracking-tight leading-tight">Directives & Routings</h2>
-                      <p className="inline-flex items-center space-x-1.5 bg-indigo-50/70 text-indigo-700 px-4 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider border border-indigo-100/40 shadow-sm">
-                        Official Announcements Bureau
+                  <div className="relative overflow-hidden bg-gradient-to-b from-white/75 via-white/55 to-transparent py-8 sm:py-12 md:py-14 text-center border-b border-indigo-100/40 backdrop-blur-xs">
+                    <div className="absolute top-0 left-1/4 w-[280px] h-[280px] rounded-full bg-pink-100/20 blur-[80px] pointer-events-none" />
+                    <div className="absolute top-0 right-1/4 w-[280px] h-[280px] rounded-full bg-indigo-100/25 blur-[80px] pointer-events-none" />
+                    <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-2.5">
+                      <h2 className="font-display font-black text-2xl sm:text-3xl md:text-4xl text-slate-900 tracking-tight leading-tight">Notices & News</h2>
+                      <p className="inline-flex items-center space-x-1.5 bg-indigo-50/75 text-indigo-700 px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider border border-indigo-100/40 shadow-sm">
+                        Official Announcements & Schedules
                       </p>
                     </div>
                   </div>
@@ -943,13 +953,13 @@ export default function App() {
                 </div>
               ) : currentSection === "tools" ? (
                 <div className="animate-fade-in">
-                  <div className="relative overflow-hidden bg-gradient-to-b from-white/75 via-white/55 to-transparent py-14 text-center border-b border-indigo-100/40 backdrop-blur-xs">
-                    <div className="absolute top-0 left-1/4 w-[280px] h-[280px] rounded-full bg-pink-150/10 blur-[80px] pointer-events-none" />
-                    <div className="absolute top-0 right-1/4 w-[280px] h-[280px] rounded-full bg-indigo-150/15 blur-[80px] pointer-events-none" />
-                    <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-3">
-                      <h2 className="font-display font-black text-3xl md:text-4xl text-slate-900 tracking-tight leading-tight">School Academic Calendar</h2>
-                      <p className="inline-flex items-center space-x-1.5 bg-indigo-50/70 text-indigo-700 px-4 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider border border-indigo-100/40 shadow-sm">
-                        Official Academic Calendar & Upcoming Events
+                  <div className="relative overflow-hidden bg-gradient-to-b from-white/75 via-white/55 to-transparent py-8 sm:py-12 md:py-14 text-center border-b border-indigo-100/40 backdrop-blur-xs">
+                    <div className="absolute top-0 left-1/4 w-[280px] h-[280px] rounded-full bg-pink-100/20 blur-[80px] pointer-events-none" />
+                    <div className="absolute top-0 right-1/4 w-[280px] h-[280px] rounded-full bg-indigo-100/25 blur-[80px] pointer-events-none" />
+                    <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-2.5">
+                      <h2 className="font-display font-black text-2xl sm:text-3xl md:text-4xl text-slate-900 tracking-tight leading-tight">School Academic Calendar</h2>
+                      <p className="inline-flex items-center space-x-1.5 bg-indigo-50/75 text-indigo-700 px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider border border-indigo-100/40 shadow-sm">
+                        Official Academic Calendar & Events
                       </p>
                     </div>
                   </div>
@@ -962,13 +972,13 @@ export default function App() {
                 </div>
               ) : currentSection === "suggestions" ? (
                 <div className="animate-fade-in">
-                  <div className="relative overflow-hidden bg-gradient-to-b from-white/75 via-white/55 to-transparent py-14 text-center border-b border-indigo-100/40 backdrop-blur-xs">
-                    <div className="absolute top-0 left-1/4 w-[280px] h-[280px] rounded-full bg-pink-150/10 blur-[80px] pointer-events-none" />
-                    <div className="absolute top-0 right-1/4 w-[280px] h-[280px] rounded-full bg-indigo-150/15 blur-[80px] pointer-events-none" />
-                    <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-3">
-                      <h2 className="font-display font-black text-3xl md:text-4xl text-slate-900 tracking-tight leading-tight">Parents' Suggestion Board</h2>
-                      <p className="inline-flex items-center space-x-1.5 bg-indigo-50/70 text-indigo-700 px-4 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider border border-indigo-100/40 shadow-sm">
-                        Secured Parent Queries & School Feedback
+                  <div className="relative overflow-hidden bg-gradient-to-b from-white/75 via-white/55 to-transparent py-8 sm:py-12 md:py-14 text-center border-b border-indigo-100/40 backdrop-blur-xs">
+                    <div className="absolute top-0 left-1/4 w-[280px] h-[280px] rounded-full bg-pink-100/20 blur-[80px] pointer-events-none" />
+                    <div className="absolute top-0 right-1/4 w-[280px] h-[280px] rounded-full bg-indigo-100/25 blur-[80px] pointer-events-none" />
+                    <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-2.5">
+                      <h2 className="font-display font-black text-2xl sm:text-3xl md:text-4xl text-slate-900 tracking-tight leading-tight">Parents' Voice Board</h2>
+                      <p className="inline-flex items-center space-x-1.5 bg-indigo-50/75 text-indigo-700 px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider border border-indigo-100/40 shadow-sm">
+                        Private Parent Questions & Feedback
                       </p>
                     </div>
                   </div>
@@ -980,13 +990,13 @@ export default function App() {
                 </div>
               ) : (
                 <div className="animate-fade-in">
-                  <div className="relative overflow-hidden bg-gradient-to-b from-white/75 via-white/55 to-transparent py-14 text-center border-b border-indigo-100/40 backdrop-blur-xs">
-                    <div className="absolute top-0 left-1/4 w-[280px] h-[280px] rounded-full bg-pink-150/10 blur-[80px] pointer-events-none" />
-                    <div className="absolute top-0 right-1/4 w-[280px] h-[280px] rounded-full bg-indigo-150/15 blur-[80px] pointer-events-none" />
-                    <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-3">
-                      <h2 className="font-display font-black text-3xl md:text-4xl text-slate-900 tracking-tight leading-tight">Admissions Dashboard</h2>
-                      <p className="inline-flex items-center space-x-1.5 bg-indigo-50/70 text-indigo-700 px-4 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider border border-indigo-100/40 shadow-sm">
-                        Secure Admissions & Slots Requests
+                  <div className="relative overflow-hidden bg-gradient-to-b from-white/75 via-white/55 to-transparent py-8 sm:py-12 md:py-14 text-center border-b border-indigo-100/40 backdrop-blur-xs">
+                    <div className="absolute top-0 left-1/4 w-[280px] h-[280px] rounded-full bg-pink-100/20 blur-[80px] pointer-events-none" />
+                    <div className="absolute top-0 right-1/4 w-[280px] h-[280px] rounded-full bg-indigo-100/25 blur-[80px] pointer-events-none" />
+                    <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-2.5">
+                      <h2 className="font-display font-black text-2xl sm:text-3xl md:text-4xl text-slate-900 tracking-tight leading-tight">Online Admission</h2>
+                      <p className="inline-flex items-center space-x-1.5 bg-indigo-50/75 text-indigo-700 px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider border border-indigo-100/40 shadow-sm">
+                        Apply for Kindergarten to Class 10
                       </p>
                     </div>
                   </div>
@@ -1011,14 +1021,23 @@ export default function App() {
         }}
       />
 
-      {/* Simple floating back to top hook button - colorful prestige colors without death-black meanings */}
-      <button
-        onClick={handleScrollTop}
-        className="fixed bottom-6 right-6 p-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white border border-transparent rounded-full shadow-2xl hover:scale-110 transition-all cursor-pointer z-40 hidden md:block"
-        title="Scroll back to top"
-      >
-        <ArrowUp className="w-5 h-5" />
-      </button>
+      {/* Scroll to top button — visible on mobile & desktop after scrolling */}
+      <AnimatePresence>
+        {showScrollTop && (
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, scale: 0.85 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.85 }}
+            onClick={handleScrollTop}
+            className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-full shadow-xl active:scale-95 transition-all cursor-pointer z-40"
+            aria-label="Scroll back to top"
+            title="Scroll back to top"
+          >
+            <ArrowUp className="w-5 h-5" />
+          </motion.button>
+        )}
+      </AnimatePresence>
 
     </div>
   );

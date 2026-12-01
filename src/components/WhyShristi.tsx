@@ -66,28 +66,28 @@ export default function WhyShristi() {
   ];
 
   return (
-    <section className="py-24 px-4 bg-transparent border-y border-indigo-100/60 relative overflow-hidden" id="why-shristi">
+    <section className="py-12 sm:py-16 lg:py-24 bg-transparent border-y border-indigo-100/60 relative overflow-hidden" id="why-shristi">
       {/* Playful Floating Glow Blobs */}
-      <div className="absolute top-1/4 -left-12 w-80 h-80 bg-indigo-200/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 -right-12 w-96 h-96 bg-pink-200/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-1/4 -left-12 w-72 sm:w-80 h-72 sm:h-80 bg-indigo-200/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-1/4 -right-12 w-80 sm:w-96 h-80 sm:h-96 bg-pink-200/20 rounded-full blur-3xl pointer-events-none" />
       
-      <div className="max-w-[1720px] 2xl:max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 space-y-16 relative z-10">
+      <div className="max-w-[1720px] 2xl:max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 space-y-10 sm:space-y-14 lg:space-y-16 relative z-10">
         
         {/* Section Title */}
-        <div className="text-center max-w-3xl mx-auto space-y-4">
-          <span className="text-xs font-mono font-black uppercase tracking-widest text-indigo-700 bg-indigo-100/80 border border-indigo-200 px-4 py-2 rounded-xl inline-block shadow-sm">
+        <div className="text-center max-w-3xl mx-auto space-y-3 sm:space-y-4">
+          <span className="text-[11px] sm:text-xs font-mono font-black uppercase tracking-widest text-indigo-700 bg-indigo-100/80 border border-indigo-200 px-3.5 sm:px-4 py-2 rounded-xl inline-block shadow-sm">
             🏫 Why Families Choose Shristi Academy
           </span>
-          <h2 id="why-shristi-title" className="font-display font-black text-4xl sm:text-5xl text-slate-900 tracking-tight leading-tight">
+          <h2 id="why-shristi-title" className="font-display font-black text-3xl sm:text-4xl lg:text-5xl text-slate-900 tracking-tight leading-tight">
             Why Shristi Academy?
           </h2>
-          <p className="text-slate-700 font-bold text-base sm:text-lg leading-relaxed">
+          <p className="text-slate-700 font-bold text-sm sm:text-base lg:text-lg leading-relaxed">
             Six simple reasons why parents and students love learning with us in Mid-Baneshwor, Kathmandu.
           </p>
         </div>
 
         {/* Pillars Responsive Grid (Cards Format - optimized airy card proportions) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 xl:gap-10 2xl:gap-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8 xl:gap-10 2xl:gap-12">
           {pillars.map((pillar, index) => {
             const Icon = pillar.icon;
             return (
@@ -96,41 +96,38 @@ export default function WhyShristi() {
                 id={pillar.id}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-100px" }}
-                transition={{ duration: 0.4, delay: index * 0.08 }}
-                className={`group bg-white p-7 sm:p-8 lg:p-9 xl:p-10 rounded-[32px] border-2 border-slate-200/85 shadow-md hover:shadow-2xl hover:-translate-y-2 flex flex-col justify-between transition-all duration-300 ${pillar.accentBg}`}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ duration: 0.4, delay: index * 0.06 }}
+                className={`group bg-white p-5 sm:p-7 lg:p-9 xl:p-10 rounded-[24px] sm:rounded-[32px] border-2 border-slate-200/85 shadow-md hover:shadow-2xl lg:hover:-translate-y-2 flex flex-col justify-between transition-all duration-300 ${pillar.accentBg}`}
               >
-                <div className="space-y-6">
+                <div className="space-y-4 sm:space-y-6">
                   {/* Icon Bag */}
-                  <div className="flex justify-between items-start">
-                    <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border-2 ${pillar.badgeColor} transition-transform duration-300 group-hover:scale-110 shadow-sm`}>
-                      <Icon className="w-6 h-6 shrink-0" />
+                  <div className="flex justify-between items-start gap-2">
+                    <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center border-2 ${pillar.badgeColor} transition-transform duration-300 lg:group-hover:scale-110 shadow-sm shrink-0`}>
+                      <Icon className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
                     </div>
-                    <span className="text-[9px] font-mono font-black uppercase tracking-wider bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg border border-slate-200">
+                    <span className="text-[9px] sm:text-[10px] font-mono font-black uppercase tracking-wider bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg border border-slate-200">
                       {pillar.label}
                     </span>
                   </div>
 
-                  <div className="space-y-2 text-left">
-                    {/* Main Title - MUCH LARGER & BOLDER AS REQUESTED */}
-                    <h3 className="font-display font-black text-xl sm:text-2xl text-slate-950 tracking-tight leading-tight group-hover:text-indigo-700 transition-colors">
+                  <div className="space-y-1.5 sm:space-y-2 text-left">
+                    <h3 className="font-display font-black text-lg sm:text-xl lg:text-2xl text-slate-950 tracking-tight leading-tight group-hover:text-indigo-700 transition-colors">
                       {pillar.title}
                     </h3>
                     
-                    {/* Highlighted core concept - bold & larger */}
-                    <p className="text-indigo-700 font-black text-sm sm:text-base leading-snug">
+                    <p className="text-indigo-700 font-black text-xs sm:text-sm lg:text-base leading-snug">
                       👉 {pillar.highlight}
                     </p>
                   </div>
 
-                  {/* Description - highly professional copy, legible */}
-                  <p className="text-slate-700 text-sm leading-relaxed font-bold text-left">
+                  <p className="text-slate-700 text-xs sm:text-sm leading-relaxed font-bold text-left">
                     {pillar.description}
                   </p>
                 </div>
 
                 {/* Micro ornament indicator */}
-                <div className="mt-8 pt-6 border-t-2 border-dashed border-slate-100 flex items-center justify-between text-slate-400 group-hover:text-indigo-700 transition-colors">
+                <div className="mt-6 sm:mt-8 pt-4 sm:pt-6 border-t-2 border-dashed border-slate-100 flex items-center justify-between text-slate-400 group-hover:text-indigo-700 transition-colors">
                   <span className="text-[11px] font-mono font-black tracking-widest uppercase">
                     Pillar {(index + 1).toString().padStart(2, "0")}
                   </span>
