@@ -80,7 +80,7 @@ export default function Header({
   return (
     <>
       {/* Top Professional Utility Info Bar (Tablet/Desktop) */}
-      <div className="bg-gradient-to-r from-indigo-600 via-indigo-700 to-pink-600 text-white text-[11px] py-2 px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 shadow-sm hidden md:block">
+      <div className="relative z-40 bg-gradient-to-r from-indigo-700 via-indigo-800 to-pink-700 text-white text-[11px] py-2 px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 shadow-sm hidden md:block">
         <div className="max-w-[1720px] 2xl:max-w-[1800px] mx-auto flex justify-between items-center font-mono gap-4">
           <div className="flex items-center space-x-3 lg:space-x-4 min-w-0">
             <a 
@@ -116,8 +116,8 @@ export default function Header({
       {/* Persistent Compact Header Container */}
       <header className={`sticky top-0 z-40 transition-all duration-300 ${
         isScrolled 
-          ? "bg-white/95 backdrop-blur-md border-b-2 border-indigo-200 py-2.5 sm:py-3 shadow-lg" 
-          : "bg-white border-b-2 border-slate-100 py-3 sm:py-4"
+          ? "bg-white/98 backdrop-blur-md border-b-2 border-indigo-200 py-2.5 sm:py-3 shadow-lg" 
+          : "bg-white border-b-2 border-indigo-100 py-3 sm:py-4 shadow-sm"
       }`}>
         <div className="max-w-[1720px] 2xl:max-w-[1800px] mx-auto px-3 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 flex justify-between items-center gap-2 sm:gap-4">
           

@@ -437,8 +437,8 @@ export default function ToolsSection({ isAdmin = false, events: propsEvents, onA
       <div className="max-w-[1720px] 2xl:max-w-[1800px] mx-auto space-y-8 sm:space-y-12 relative z-10">
         
         {/* Header Title block */}
-        <div className="text-center max-w-3xl mx-auto space-y-3 sm:space-y-4">
-          <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-3.5 sm:px-4 py-1.5 rounded-full inline-block border border-indigo-100/40">
+        <div className="text-center max-w-3xl mx-auto space-y-3 sm:space-y-4 bg-white/95 backdrop-blur-md p-5 sm:p-7 rounded-[24px] sm:rounded-3xl border border-indigo-100 shadow-sm">
+          <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-3.5 sm:px-4 py-1.5 rounded-full inline-block border border-indigo-100/60">
             📅 Academic Calendar Hub
           </span>
           <h2 className="font-display font-black text-2xl sm:text-3xl lg:text-4xl text-[#0b1329] tracking-tight leading-tight">

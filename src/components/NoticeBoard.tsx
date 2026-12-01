@@ -67,7 +67,7 @@ export default function NoticeBoard({ notices, onOpenAdminMode }: NoticeBoardPro
       <div className="max-w-[1720px] 2xl:max-w-[1800px] mx-auto space-y-8 sm:space-y-12">
         
         {/* Header Block */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 sm:gap-6 bg-white/75 backdrop-blur-xs p-5 sm:p-6 rounded-[24px] sm:rounded-3xl border border-indigo-100/70 shadow-xs">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 sm:gap-6 bg-white/95 backdrop-blur-md p-5 sm:p-6 rounded-[24px] sm:rounded-3xl border border-indigo-100 shadow-sm">
           <div className="text-left space-y-2">
             <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-3.5 py-1.5 rounded-full inline-block">
               Notice Board

@@ -99,8 +99,8 @@ export default function Hero({ onExplorePrograms, onApplyNow, onViewNotices, las
 
       <div className="max-w-[1720px] 2xl:max-w-[1800px] mx-auto w-full relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 lg:gap-14 xl:gap-20 2xl:gap-24 items-center">
         
-        {/* Text Messaging Column with Frosted Container for 100% Readability */}
-        <div className="lg:col-span-6 space-y-5 sm:space-y-6 text-left bg-white/80 sm:bg-white/65 backdrop-blur-xs p-5 sm:p-8 md:p-10 rounded-[24px] sm:rounded-[32px] border border-white/80 shadow-xs">
+        {/* Text Messaging Column with High-Contrast Container for 100% Readability */}
+        <div className="lg:col-span-6 space-y-5 sm:space-y-6 text-left bg-white/95 backdrop-blur-md p-5 sm:p-8 md:p-10 rounded-[24px] sm:rounded-[32px] border border-indigo-100 shadow-xl shadow-indigo-950/5">
           
           {/* Announcement Alert Capsule */}
           {lastNoticeTitle && (

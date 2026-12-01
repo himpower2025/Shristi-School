@@ -135,7 +135,7 @@ export default function SuggestionsSection({
       <div className="max-w-[1600px] xl:max-w-[1720px] 2xl:max-w-[1800px] mx-auto space-y-8 sm:space-y-12">
         
         {/* SECTION HEADER */}
-        <div className="text-center space-y-3 sm:space-y-4 max-w-2xl mx-auto bg-white/75 backdrop-blur-xs p-5 sm:p-6 rounded-[24px] sm:rounded-3xl border border-indigo-100/70 shadow-xs">
+        <div className="text-center space-y-3 sm:space-y-4 max-w-2xl mx-auto bg-white/95 backdrop-blur-md p-5 sm:p-7 rounded-[24px] sm:rounded-3xl border border-indigo-100 shadow-sm">
           <span className="text-xs font-semibold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-100 px-3.5 py-1.5 rounded-full inline-block">
             👪 Community Voice Board
           </span>

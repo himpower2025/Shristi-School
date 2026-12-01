@@ -69,8 +69,8 @@ export default function Academics() {
       <div className="max-w-[1720px] 2xl:max-w-[1800px] mx-auto space-y-10 sm:space-y-14 lg:space-y-16">
         
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto space-y-3 sm:space-y-4">
-          <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-3.5 py-1.5 rounded-full inline-block">
+        <div className="text-center max-w-3xl mx-auto space-y-3 sm:space-y-4 bg-white/95 backdrop-blur-md p-5 sm:p-7 rounded-[24px] sm:rounded-3xl border border-indigo-100 shadow-sm">
+          <span className="text-xs font-mono font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-3.5 py-1.5 rounded-full inline-block border border-indigo-100">
             Our Academic Programs
           </span>
           <h2 className="font-display font-black text-3xl sm:text-4xl lg:text-5xl text-slate-900 tracking-tight leading-tight">
@@ -82,7 +82,7 @@ export default function Academics() {
         </div>
 
         {/* Core Educational Philosophy */}
-        <div className="bg-[#FAF9F6]/85 border border-indigo-100 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 max-w-4xl mx-auto text-center shadow-md">
+        <div className="bg-white/95 backdrop-blur-md border border-indigo-100 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 max-w-4xl mx-auto text-center shadow-md">
           <p className="text-slate-700 text-xs sm:text-sm lg:text-base leading-relaxed font-bold">
             🥗 <span className="text-indigo-600">Student Health & Well-being:</span> Shristi Academy combines official national curriculum studies with fresh, healthy school lunches and daily sports activities to keep students energetic, healthy, and happy.
           </p>

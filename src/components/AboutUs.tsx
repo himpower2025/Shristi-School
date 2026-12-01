@@ -149,7 +149,7 @@ export default function AboutUs({ onOpenSchoolProfile, schoolProfileConfig, gall
       <div className="max-w-[1720px] 2xl:max-w-[1800px] mx-auto space-y-12 sm:space-y-16 lg:space-y-20">
         
         {/* Section Heading */}
-        <div className="text-center max-w-3xl mx-auto space-y-3 sm:space-y-4">
+        <div className="text-center max-w-3xl mx-auto space-y-3 sm:space-y-4 bg-white/95 backdrop-blur-md p-5 sm:p-7 rounded-[24px] sm:rounded-3xl border border-indigo-100 shadow-sm">
           <div className="inline-flex items-center space-x-2 bg-gradient-to-r from-amber-500 to-amber-600 text-white px-3.5 sm:px-4 py-1.5 rounded-full shadow-md text-[11px] sm:text-xs font-mono font-black tracking-wider sm:tracking-widest uppercase">
             <Award className="w-4 h-4 text-amber-200 shrink-0" />
             <span>Government Certified Category 'A' School</span>

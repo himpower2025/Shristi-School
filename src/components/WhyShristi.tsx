@@ -74,7 +74,7 @@ export default function WhyShristi() {
       <div className="max-w-[1720px] 2xl:max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 space-y-10 sm:space-y-14 lg:space-y-16 relative z-10">
         
         {/* Section Title */}
-        <div className="text-center max-w-3xl mx-auto space-y-3 sm:space-y-4">
+        <div className="text-center max-w-3xl mx-auto space-y-3 sm:space-y-4 bg-white/95 backdrop-blur-md p-5 sm:p-7 rounded-[24px] sm:rounded-3xl border border-indigo-100 shadow-sm">
           <span className="text-[11px] sm:text-xs font-mono font-black uppercase tracking-widest text-indigo-700 bg-indigo-100/80 border border-indigo-200 px-3.5 sm:px-4 py-2 rounded-xl inline-block shadow-sm">
             🏫 Why Families Choose Shristi Academy
           </span>

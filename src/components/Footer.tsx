@@ -22,7 +22,7 @@ export default function Footer({ onNavigate, onOpenAdmin }: FooterProps) {
   ];
 
   return (
-    <footer className="bg-gradient-to-b from-[#18154D] via-[#110E36] to-[#0A0824] text-slate-100 font-sans text-sm border-t border-indigo-900/60 pt-12 sm:pt-16 lg:pt-20 pb-8 sm:pb-12 relative overflow-hidden">
+    <footer className="bg-gradient-to-b from-[#18154D] via-[#110E36] to-[#0A0824] text-slate-100 font-sans text-sm border-t border-indigo-900/60 pt-12 sm:pt-16 lg:pt-20 pb-8 sm:pb-12 relative z-10 overflow-hidden">
       {/* Premium glowing ambient backdrops */}
       <div className="absolute top-0 left-1/4 w-[350px] h-[350px] bg-gradient-to-br from-indigo-500/20 to-purple-500/25 blur-[120px] rounded-full pointer-events-none" />
       <div className="absolute bottom-[-10%] right-10 w-[250px] h-[250px] bg-pink-500/10 blur-[100px] rounded-full pointer-events-none" />

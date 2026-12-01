@@ -1193,7 +1193,7 @@ export default function AdminPortal({
   const labelClass = "block text-sm font-semibold text-slate-800 mb-1.5";
 
   return (
-    <div className="min-h-[85vh] bg-slate-100 text-slate-900 font-sans py-6 sm:py-8 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-[85vh] bg-slate-100 text-slate-900 font-sans py-6 sm:py-8 px-4 sm:px-6 lg:px-8 relative z-20">
       <div className="max-w-7xl mx-auto">
         {/* Inline Toast Banner */}
         {adminToast && (
@@ -1242,7 +1242,8 @@ export default function AdminPortal({
                     id="admin-login-email"
                     required
                     type="text"
-                    placeholder="admin@shristiacademy.edu.np"
+                    autoComplete="off"
+                    placeholder="Enter your school email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className={inputClass}
@@ -1257,6 +1258,7 @@ export default function AdminPortal({
                     id="admin-login-password"
                     required
                     type="password"
+                    autoComplete="off"
                     placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -1279,16 +1281,6 @@ export default function AdminPortal({
                   <span>Sign In</span>
                 </button>
               </form>
-
-              <div className="pt-4 border-t border-slate-100 text-sm text-slate-600 space-y-1">
-                <p className="font-semibold text-slate-800">Default staff login:</p>
-                <p>
-                  Email: <span className="font-semibold text-slate-900 select-all">admin@shristiacademy.edu.np</span>
-                </p>
-                <p>
-                  Password: <span className="font-semibold text-slate-900 select-all">admin123</span>
-                </p>
-              </div>
             </div>
           </div>
         ) : (

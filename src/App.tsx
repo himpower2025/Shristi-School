@@ -744,7 +744,7 @@ export default function App() {
       />
 
       {/* Main Body Organizer */}
-      <main className="flex-grow">
+      <main className="flex-grow relative z-10">
         <AnimatePresence mode="wait">
           {isAdminMode ? (
             
@@ -825,7 +825,7 @@ export default function App() {
                   {/* Latest Notices & Live Communication Hub Widget */}
                   <section className="py-12 sm:py-16 lg:py-20 px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 bg-transparent font-sans" id="home-community-hub">
                     <div className="max-w-[1720px] 2xl:max-w-[1800px] mx-auto space-y-8 sm:space-y-12">
-                      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200/60 pb-6 sm:pb-8">
+                      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 bg-white/95 backdrop-blur-md p-5 sm:p-7 rounded-2xl sm:rounded-3xl border border-indigo-100 shadow-sm">
                         <div className="space-y-2 text-left">
                           <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-pink-600 bg-pink-50 border border-pink-100 px-3 py-1 rounded-md inline-block">
                             Live Communications Hub
@@ -840,7 +840,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setCurrentSection("notices")}
-                          className="w-full md:w-auto min-h-[44px] shrink-0 flex items-center justify-center space-x-1.5 text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-5 py-2.5 rounded-xl transition-all cursor-pointer"
+                          className="w-full md:w-auto min-h-[44px] shrink-0 flex items-center justify-center space-x-1.5 text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-5 py-2.5 rounded-xl border border-indigo-100 transition-all cursor-pointer"
                         >
                           <span>Open Notice Board</span>
                           <Megaphone className="w-4 h-4 text-indigo-600" />
@@ -852,7 +852,7 @@ export default function App() {
                         {notices.slice(0, 2).map((notice) => (
                           <div 
                             key={notice.id}
-                            className="p-5 sm:p-6 bg-white/95 hover:bg-white border border-slate-200/90 rounded-2xl sm:rounded-3xl space-y-3.5 sm:space-y-4 shadow-sm hover:shadow-md transition-all duration-300 group flex flex-col justify-between text-left"
+                            className="p-5 sm:p-6 bg-white border border-slate-200 rounded-2xl sm:rounded-3xl space-y-3.5 sm:space-y-4 shadow-md hover:shadow-lg transition-all duration-300 group flex flex-col justify-between text-left"
                           >
                             <div className="space-y-3">
                               <div className="flex items-center justify-between gap-2">
@@ -903,7 +903,7 @@ export default function App() {
                 </>
               ) : currentSection === "about" ? (
                 <div className="animate-fade-in">
-                  <div className="relative overflow-hidden bg-gradient-to-b from-white/75 via-white/55 to-transparent py-8 sm:py-12 md:py-14 text-center border-b border-indigo-100/40 backdrop-blur-xs">
+                  <div className="relative overflow-hidden bg-white/95 py-8 sm:py-12 md:py-14 text-center border-b border-indigo-100 backdrop-blur-md shadow-xs">
                     <div className="absolute top-0 left-1/4 w-[280px] h-[280px] rounded-full bg-pink-100/20 blur-[80px] pointer-events-none" />
                     <div className="absolute top-0 right-1/4 w-[280px] h-[280px] rounded-full bg-indigo-100/25 blur-[80px] pointer-events-none" />
                     <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-2.5">
@@ -921,7 +921,7 @@ export default function App() {
                 </div>
               ) : currentSection === "academics" ? (
                 <div className="animate-fade-in">
-                  <div className="relative overflow-hidden bg-gradient-to-b from-white/75 via-white/55 to-transparent py-8 sm:py-12 md:py-14 text-center border-b border-indigo-100/40 backdrop-blur-xs">
+                  <div className="relative overflow-hidden bg-white/95 py-8 sm:py-12 md:py-14 text-center border-b border-indigo-100 backdrop-blur-md shadow-xs">
                     <div className="absolute top-0 left-1/4 w-[280px] h-[280px] rounded-full bg-pink-100/20 blur-[80px] pointer-events-none" />
                     <div className="absolute top-0 right-1/4 w-[280px] h-[280px] rounded-full bg-indigo-100/25 blur-[80px] pointer-events-none" />
                     <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-2.5">
@@ -935,7 +935,7 @@ export default function App() {
                 </div>
               ) : currentSection === "notices" ? (
                 <div className="animate-fade-in">
-                  <div className="relative overflow-hidden bg-gradient-to-b from-white/75 via-white/55 to-transparent py-8 sm:py-12 md:py-14 text-center border-b border-indigo-100/40 backdrop-blur-xs">
+                  <div className="relative overflow-hidden bg-white/95 py-8 sm:py-12 md:py-14 text-center border-b border-indigo-100 backdrop-blur-md shadow-xs">
                     <div className="absolute top-0 left-1/4 w-[280px] h-[280px] rounded-full bg-pink-100/20 blur-[80px] pointer-events-none" />
                     <div className="absolute top-0 right-1/4 w-[280px] h-[280px] rounded-full bg-indigo-100/25 blur-[80px] pointer-events-none" />
                     <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-2.5">
@@ -953,7 +953,7 @@ export default function App() {
                 </div>
               ) : currentSection === "tools" ? (
                 <div className="animate-fade-in">
-                  <div className="relative overflow-hidden bg-gradient-to-b from-white/75 via-white/55 to-transparent py-8 sm:py-12 md:py-14 text-center border-b border-indigo-100/40 backdrop-blur-xs">
+                  <div className="relative overflow-hidden bg-white/95 py-8 sm:py-12 md:py-14 text-center border-b border-indigo-100 backdrop-blur-md shadow-xs">
                     <div className="absolute top-0 left-1/4 w-[280px] h-[280px] rounded-full bg-pink-100/20 blur-[80px] pointer-events-none" />
                     <div className="absolute top-0 right-1/4 w-[280px] h-[280px] rounded-full bg-indigo-100/25 blur-[80px] pointer-events-none" />
                     <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-2.5">
@@ -972,7 +972,7 @@ export default function App() {
                 </div>
               ) : currentSection === "suggestions" ? (
                 <div className="animate-fade-in">
-                  <div className="relative overflow-hidden bg-gradient-to-b from-white/75 via-white/55 to-transparent py-8 sm:py-12 md:py-14 text-center border-b border-indigo-100/40 backdrop-blur-xs">
+                  <div className="relative overflow-hidden bg-white/95 py-8 sm:py-12 md:py-14 text-center border-b border-indigo-100 backdrop-blur-md shadow-xs">
                     <div className="absolute top-0 left-1/4 w-[280px] h-[280px] rounded-full bg-pink-100/20 blur-[80px] pointer-events-none" />
                     <div className="absolute top-0 right-1/4 w-[280px] h-[280px] rounded-full bg-indigo-100/25 blur-[80px] pointer-events-none" />
                     <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-2.5">
@@ -990,7 +990,7 @@ export default function App() {
                 </div>
               ) : (
                 <div className="animate-fade-in">
-                  <div className="relative overflow-hidden bg-gradient-to-b from-white/75 via-white/55 to-transparent py-8 sm:py-12 md:py-14 text-center border-b border-indigo-100/40 backdrop-blur-xs">
+                  <div className="relative overflow-hidden bg-white/95 py-8 sm:py-12 md:py-14 text-center border-b border-indigo-100 backdrop-blur-md shadow-xs">
                     <div className="absolute top-0 left-1/4 w-[280px] h-[280px] rounded-full bg-pink-100/20 blur-[80px] pointer-events-none" />
                     <div className="absolute top-0 right-1/4 w-[280px] h-[280px] rounded-full bg-indigo-100/25 blur-[80px] pointer-events-none" />
                     <div className="relative z-10 max-w-4xl mx-auto px-4 space-y-2.5">
