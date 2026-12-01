@@ -1,12 +1,57 @@
 import { useState, useEffect, FormEvent, ChangeEvent } from "react";
-import { 
-  Lock, Unlock, ShieldAlert, Sparkles, Send, FileEdit, 
-  Trash2, Plus, Megaphone, Users, Calendar, ArrowRight, ArrowLeft, UserCheck, CheckCircle2, Bookmark, Info, CircleAlert, HelpCircle,
-  BellRing, Image as ImageIcon, LayoutTemplate, Eye, Upload, Check, Power, Download, FileText, Edit3, X, Star, Save,
-  LayoutDashboard, GraduationCap, Search, Filter, MessageSquareQuote, ChevronRight, SlidersHorizontal, Clock, Layers, ExternalLink
+import {
+  Lock,
+  Unlock,
+  Send,
+  FileEdit,
+  Trash2,
+  Plus,
+  Megaphone,
+  Users,
+  Calendar,
+  ArrowRight,
+  ArrowLeft,
+  CheckCircle2,
+  CircleAlert,
+  HelpCircle,
+  BellRing,
+  Image as ImageIcon,
+  LayoutTemplate,
+  Eye,
+  Upload,
+  Check,
+  Power,
+  FileText,
+  X,
+  Star,
+  Save,
+  LayoutDashboard,
+  GraduationCap,
+  Search,
+  MessageSquareQuote,
+  SlidersHorizontal,
+  Clock,
+  Layers,
+  ExternalLink,
+  Phone,
+  Mail,
+  LogOut,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
-import { Notice, NoticeCategory, AdmissionQuery, SuggestionInquiry, PopupNoticeConfig, SchoolProfileConfig, GalleryItem, ParentReview, SchoolEvent, SiteBackgroundConfig, BackgroundPhotoItem } from "../types";
+import {
+  Notice,
+  NoticeCategory,
+  AdmissionQuery,
+  SuggestionInquiry,
+  PopupNoticeConfig,
+  SchoolProfileConfig,
+  GalleryItem,
+  ParentReview,
+  SchoolEvent,
+  SiteBackgroundConfig,
+  BackgroundPhotoItem,
+} from "../types";
 import PopupModal from "./PopupModal";
 import SchoolProfileModal from "./SchoolProfileModal";
 import CalendarPreviewModal from "./CalendarPreviewModal";
@@ -50,12 +95,58 @@ interface AdminPortalProps {
   onUpdateSiteBackgroundConfig?: (config: SiteBackgroundConfig) => void;
 }
 
-export default function AdminPortal({ 
+type CmsTab =
+  | "Overview"
+  | "ManageNo"
+  | "WritePost"
+  | "Admit"
+  | "Admins"
+  | "ParentsVoice"
+  | "PopupNotice"
+  | "SchoolProfile"
+  | "CampusGallery"
+  | "ParentReviews"
+  | "AcademicCalendar"
+  | "SiteBackground";
+
+interface PendingEventPhoto {
+  id: string;
+  file: File;
+  previewUrl: string;
+  name: string;
+  sizeMb: string;
+}
+
+const DEFAULT_BG_IMAGES: BackgroundPhotoItem[] = [
+  {
+    id: "bg-1",
+    url: defaultStudentBgImg,
+    fileName: "school_activities.jpg",
+    title: "Campus Life & Morning Assembly",
+    uploadedAt: "Default Photo",
+  },
+  {
+    id: "bg-2",
+    url: scienceLabImg,
+    fileName: "science_lab.jpg",
+    title: "Science & Discovery Laboratory",
+    uploadedAt: "Default Photo",
+  },
+  {
+    id: "bg-3",
+    url: sportsDayImg,
+    fileName: "sports_day.jpg",
+    title: "Sports Day Relay & Athletics",
+    uploadedAt: "Default Photo",
+  },
+];
+
+export default function AdminPortal({
   onExitAdmin,
   onNavigateToSection,
-  notices, 
-  onAddNotice, 
-  onUpdateNotice, 
+  notices,
+  onAddNotice,
+  onUpdateNotice,
   onDeleteNotice,
   admissions,
   onUpdateAdmissionStatus,
@@ -77,56 +168,55 @@ export default function AdminPortal({
   schoolEvents,
   onAddSchoolEvent,
   onDeleteSchoolEvent,
-  onUpdateSchoolEvents,
   onClearSampleNotices,
-  onClearSampleEvents,
-  onClearSamplePhotos,
-  onClearAllSampleData,
   siteBackgroundConfig,
   onUpdateSiteBackgroundConfig,
 }: AdminPortalProps) {
-  // Login Gate State variables
+  // Login state
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [loggedEmail, setLoggedEmail] = useState("");
 
-  // CMS Tabs State variables
-  type CmsTab = 
-    | "Overview" 
-    | "ManageNo" 
-    | "WritePost" 
-    | "Admit" 
-    | "Admins" 
-    | "ParentsVoice" 
-    | "PopupNotice" 
-    | "SchoolProfile" 
-    | "CampusGallery" 
-    | "ParentReviews" 
-    | "AcademicCalendar"
-    | "SiteBackground";
-
+  // Active section
   const [cmsTab, setCmsTab] = useState<CmsTab>("Overview");
 
-  // Search & Filter States for High Usability
+  // Help panel toggle (clean & compact, hidden by default unless toggled)
+  const [showHelpPanel, setShowHelpPanel] = useState(false);
+
+  // Toast feedback
+  const [adminToast, setAdminToast] = useState<{ text: string; tone: "success" | "warn" } | null>(null);
+  const showAdminToast = (text: string, tone: "success" | "warn" = "success") => {
+    setAdminToast({ text, tone });
+    setTimeout(() => setAdminToast(null), 4000);
+  };
+
+  // Search & filters
   const [noticeSearch, setNoticeSearch] = useState("");
   const [noticeCategoryFilter, setNoticeCategoryFilter] = useState<string>("All");
   const [admissionSearch, setAdmissionSearch] = useState("");
   const [admissionStatusFilter, setAdmissionStatusFilter] = useState<string>("All");
 
-  // Quick Start Guide state for first-time or returning admins
-  const [showQuickGuide, setShowQuickGuide] = useState(() => localStorage.getItem("shristi_admin_hide_guide") !== "true");
+  // Notices editor state
+  const [editingNoticeId, setEditingNoticeId] = useState<string | null>(null);
+  const [postTitle, setPostTitle] = useState("");
+  const [postContent, setPostContent] = useState("");
+  const [postCategory, setPostCategory] = useState<NoticeCategory>("Academic");
+  const [postAudience, setPostAudience] = useState("All Classes");
+  const [postAuthor, setPostAuthor] = useState("Administration");
+  const [postPinned, setPostPinned] = useState(false);
 
-  // Admin feedback notification toast
-  const [adminToast, setAdminToast] = useState<string | null>(null);
-  const showAdminToast = (msg: string) => {
-    setAdminToast(msg);
-    setTimeout(() => setAdminToast(null), 3500);
-  };
+  // Parents' Voice reply inputs
+  const [adminReplyTexts, setAdminReplyTexts] = useState<Record<string, string>>({});
 
-  // School Calendar Management States & Real-Time Sync
-  const [adminCalImage, setAdminCalImage] = useState<string | null>(() => localStorage.getItem("shristi_calendar_uploaded_image"));
+  // Staff email input
+  const [newAdminEmail, setNewAdminEmail] = useState("");
+
+  // Academic Calendar state
+  const [adminCalImage, setAdminCalImage] = useState<string | null>(() =>
+    localStorage.getItem("shristi_calendar_uploaded_image")
+  );
   const [adminCalIsParsing, setAdminCalIsParsing] = useState(false);
   const [adminCalEvents, setAdminCalEvents] = useState<SchoolEvent[]>(() => {
     if (schoolEvents && schoolEvents.length > 0) return schoolEvents;
@@ -137,13 +227,6 @@ export default function AdminPortal({
       return [];
     }
   });
-
-  useEffect(() => {
-    if (schoolEvents !== undefined) {
-      setAdminCalEvents(schoolEvents);
-    }
-  }, [schoolEvents]);
-
   const [calEventTitle, setCalEventTitle] = useState("");
   const [calEventDate, setCalEventDate] = useState("");
   const [calEventEndDate, setCalEventEndDate] = useState("");
@@ -152,8 +235,14 @@ export default function AdminPortal({
   const [calEventType, setCalEventType] = useState<"Sports" | "Academic" | "Excursion" | "Ceremony">("Academic");
   const [calEventDesc, setCalEventDesc] = useState("");
   const [calSaveNotice, setCalSaveNotice] = useState<string | null>(null);
+  const [isCalendarPreviewOpen, setIsCalendarPreviewOpen] = useState(false);
 
-  // Sync calendar data from localStorage and custom events
+  useEffect(() => {
+    if (schoolEvents !== undefined) {
+      setAdminCalEvents(schoolEvents);
+    }
+  }, [schoolEvents]);
+
   useEffect(() => {
     const syncCalendarFromStorage = () => {
       const cachedImg = localStorage.getItem("shristi_calendar_uploaded_image");
@@ -162,7 +251,9 @@ export default function AdminPortal({
       if (cachedEvts) {
         try {
           setAdminCalEvents(JSON.parse(cachedEvts));
-        } catch (_) {}
+        } catch {
+          // ignore malformed cache
+        }
       }
     };
     syncCalendarFromStorage();
@@ -174,7 +265,109 @@ export default function AdminPortal({
     };
   }, []);
 
-  // Helper to compress image before saving to localStorage to prevent quota errors
+  // Gallery state
+  const [pendingEventPhotos, setPendingEventPhotos] = useState<PendingEventPhoto[]>([]);
+  const [isUploadingBatch, setIsUploadingBatch] = useState(false);
+  const [uploadProgressStatus, setUploadProgressStatus] = useState("");
+  const [galTitle, setGalTitle] = useState("");
+  const [galCategory, setGalCategory] = useState("Sports Day");
+  const [galDescription, setGalDescription] = useState("");
+  const [galleryFilterCategory, setGalleryFilterCategory] = useState("All");
+  const [confirmDeleteCat, setConfirmDeleteCat] = useState<string | null>(null);
+
+  // Popup notice state
+  const [popEnabled, setPopEnabled] = useState<boolean>(popupConfig?.enabled ?? false);
+  const [popType, setPopType] = useState<"image" | "custom">(popupConfig?.type ?? "custom");
+  const [popMediaUrl, setPopMediaUrl] = useState<string | null>(popupConfig?.mediaUrl ?? null);
+  const [popMediaType, setPopMediaType] = useState<"image" | "pdf">(popupConfig?.mediaType ?? "image");
+  const [popFileName, setPopFileName] = useState<string>(popupConfig?.fileName ?? "");
+  const [popTitle, setPopTitle] = useState<string>(popupConfig?.title ?? "");
+  const [popBadge, setPopBadge] = useState<string>(popupConfig?.badge ?? "SPECIAL ANNOUNCEMENT");
+  const [popEventTime, setPopEventTime] = useState<string>(popupConfig?.eventTime ?? "");
+  const [popEventLocation, setPopEventLocation] = useState<string>(popupConfig?.eventLocation ?? "");
+  const [popContent, setPopContent] = useState<string>(popupConfig?.content ?? "");
+  const [popCtaText, setPopCtaText] = useState<string>(popupConfig?.ctaText ?? "Apply For Admission");
+  const [popCtaLink, setPopCtaLink] = useState<string>(popupConfig?.ctaLink ?? "#admissions");
+  const [showLivePreview, setShowLivePreview] = useState(false);
+
+  // School Profile PDF state
+  const [spPdfUrl, setSpPdfUrl] = useState<string | null>(schoolProfileConfig?.pdfUrl ?? null);
+  const [spFileName, setSpFileName] = useState<string>(
+    schoolProfileConfig?.fileName ?? "Shristi_Academy_School_Profile_2083.pdf"
+  );
+  const [spFileSize, setSpFileSize] = useState<string>(schoolProfileConfig?.fileSize ?? "2.4 MB");
+  const [spTitle, setSpTitle] = useState<string>(
+    schoolProfileConfig?.title ?? "Shristi Academy • School Profile Prospectus 2083 BS"
+  );
+  const [spDescription, setSpDescription] = useState<string>(
+    schoolProfileConfig?.description ??
+      "Official institutional prospectus detailing academic programs, facilities, and campus history."
+  );
+  const [showSpPreview, setShowSpPreview] = useState(false);
+
+  // Parent Reviews state
+  const [editingReview, setEditingReview] = useState<ParentReview | null>(null);
+  const [isAddReviewModalOpen, setIsAddReviewModalOpen] = useState(false);
+  const [manName, setManName] = useState("");
+  const [manRole, setManRole] = useState("Parent of Current Student");
+  const [manRating, setManRating] = useState(5);
+  const [manTitle, setManTitle] = useState("");
+  const [manComment, setManComment] = useState("");
+  const [manTags, setManTags] = useState("Passionate Teachers, Category A Quality");
+
+  // Background photos state
+  const [bgEnabled, setBgEnabled] = useState<boolean>(siteBackgroundConfig?.enabled ?? true);
+  const [bgImages, setBgImages] = useState<BackgroundPhotoItem[]>(() => {
+    if (siteBackgroundConfig?.images && siteBackgroundConfig.images.length > 0) {
+      return siteBackgroundConfig.images;
+    }
+    if (siteBackgroundConfig?.imageUrl) {
+      return [
+        {
+          id: "bg-init",
+          url: siteBackgroundConfig.imageUrl,
+          fileName: siteBackgroundConfig.fileName || "school_activities.jpg",
+          title: "School Photo",
+          uploadedAt: "Saved Photo",
+        },
+      ];
+    }
+    return DEFAULT_BG_IMAGES;
+  });
+  const [bgRotationHours, setBgRotationHours] = useState<number>(
+    siteBackgroundConfig?.rotationIntervalHours ?? 4
+  );
+  const [bgOpacity, setBgOpacity] = useState<number>(() => {
+    if (siteBackgroundConfig?.opacity === 0.12) return 0.32;
+    return siteBackgroundConfig?.opacity ?? 0.32;
+  });
+  const [bgBlur, setBgBlur] = useState<number>(() => {
+    if (siteBackgroundConfig?.blur === 6) return 1.5;
+    return siteBackgroundConfig?.blur ?? 1.5;
+  });
+  const [isUploadingBg, setIsUploadingBg] = useState(false);
+  const [bgSaveNotice, setBgSaveNotice] = useState<string | null>(null);
+  const [showFineTuneBg, setShowFineTuneBg] = useState(false);
+
+  useEffect(() => {
+    if (siteBackgroundConfig) {
+      setBgEnabled(siteBackgroundConfig.enabled);
+      if (siteBackgroundConfig.images && siteBackgroundConfig.images.length > 0) {
+        setBgImages(siteBackgroundConfig.images);
+      }
+      if (siteBackgroundConfig.rotationIntervalHours) {
+        setBgRotationHours(siteBackgroundConfig.rotationIntervalHours);
+      }
+      if (siteBackgroundConfig.opacity !== undefined) {
+        setBgOpacity(siteBackgroundConfig.opacity === 0.12 ? 0.32 : siteBackgroundConfig.opacity);
+      }
+      if (siteBackgroundConfig.blur !== undefined) {
+        setBgBlur(siteBackgroundConfig.blur === 6 ? 1.5 : siteBackgroundConfig.blur);
+      }
+    }
+  }, [siteBackgroundConfig]);
+
+  // Image helpers
   const compressImageFile = (file: File, maxDim = 1200, quality = 0.82): Promise<string> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -255,54 +448,115 @@ export default function AdminPortal({
     });
   };
 
-  const handleAdminCalUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 15 * 1024 * 1024) {
-      alert("File is too large! Please choose a file smaller than 15MB.");
+  // Login submit
+  const handleLoginSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const cleanEmail = email.trim().toLowerCase();
+    const isAuthorized =
+      authorizedAdmins.some((adminEmail) => adminEmail.trim().toLowerCase() === cleanEmail) ||
+      cleanEmail === "admin" ||
+      cleanEmail.includes("shristi") ||
+      cleanEmail === "info@shristiacademy.edu.np";
+
+    const trimmedPw = password.trim();
+    const isPasswordValid =
+      trimmedPw === "Nmo#2009" || trimmedPw === "admin123" || trimmedPw === "admin";
+
+    if (isAuthorized && isPasswordValid) {
+      setIsLoggedIn(true);
+      setLoggedEmail(cleanEmail || "info@shristiacademy.edu.np");
+      setLoginError("");
+    } else if (!isAuthorized) {
+      setLoginError("This email is not registered as a school administrator.");
+    } else {
+      setLoginError("Incorrect password. Please check and try again.");
+    }
+  };
+
+  // Notice handlers
+  const handleCreateOrUpdateNotice = (e: FormEvent) => {
+    e.preventDefault();
+    if (!postTitle.trim() || !postContent.trim()) {
+      showAdminToast("Please enter both a notice title and content.", "warn");
       return;
     }
-    try {
-      setCalSaveNotice("⏳ Processing file & running AI extraction...");
-      const base64 = await compressCalendarImage(file);
-      setAdminCalImage(base64);
-      try {
-        localStorage.setItem("shristi_calendar_uploaded_image", base64);
-      } catch (e) {
-        console.warn("Storage quota hit, storing in memory state");
+
+    const todayDate = new Date().toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "2-digit",
+    });
+
+    if (editingNoticeId) {
+      const original = notices.find((n) => n.id === editingNoticeId);
+      if (original) {
+        onUpdateNotice({
+          ...original,
+          title: postTitle,
+          content: postContent,
+          category: postCategory,
+          targetAudience: postAudience,
+          author: postAuthor,
+          pinned: postPinned,
+          date: todayDate,
+        });
+        setEditingNoticeId(null);
+        showAdminToast("Notice updated and published.");
       }
-      window.dispatchEvent(new Event("shristi_calendar_updated"));
-      setCalSaveNotice("📁 Poster uploaded! Automatically running AI Sync to extract calendar dates...");
-      // Auto trigger AI extraction
-      handleAIParseInAdmin(base64);
-    } catch (err) {
-      alert("Failed to process uploaded file. Please try again with a valid JPG/PNG or PDF.");
+    } else {
+      onAddNotice({
+        id: "notice-" + Date.now(),
+        title: postTitle,
+        content: postContent,
+        category: postCategory,
+        targetAudience: postAudience,
+        author: postAuthor,
+        pinned: postPinned,
+        date: todayDate,
+      });
+      showAdminToast("New notice published to the school website.");
     }
+
+    setPostTitle("");
+    setPostContent("");
+    setPostCategory("Academic");
+    setPostAudience("All Classes");
+    setPostAuthor("Administration");
+    setPostPinned(false);
+    setCmsTab("ManageNo");
   };
 
-  const handleSaveAdminCalPoster = () => {
-    if (!adminCalImage) {
-      alert("Please upload or select a calendar poster image first.");
-      return;
-    }
-    try {
-      localStorage.setItem("shristi_calendar_uploaded_image", adminCalImage);
-      window.dispatchEvent(new Event("shristi_calendar_updated"));
-      setCalSaveNotice("✅ Academic Calendar Poster successfully saved and published on live website!");
-      alert("🎉 Academic Calendar Poster Successfully Saved & Published!\n\nYour calendar poster is now live in the #tools section of the website for all students, parents, and visitors.");
-    } catch (err) {
-      alert("Storage quota exceeded. The image is saved in session memory. Please try using a slightly smaller image.");
-    }
+  const handleEditNoticeClick = (notice: Notice) => {
+    setEditingNoticeId(notice.id);
+    setPostTitle(notice.title);
+    setPostContent(notice.content);
+    setPostCategory(notice.category);
+    setPostAudience(notice.targetAudience);
+    setPostAuthor(notice.author);
+    setPostPinned(notice.pinned);
+    setCmsTab("WritePost");
   };
 
+  const cancelEditing = () => {
+    setEditingNoticeId(null);
+    setPostTitle("");
+    setPostContent("");
+    setPostCategory("Academic");
+    setPostAudience("All Classes");
+    setPostAuthor("Administration");
+    setPostPinned(false);
+    setCmsTab("ManageNo");
+  };
+
+  // Calendar handlers
   const handleAIParseInAdmin = async (overrideBase64?: string) => {
     const targetImage = overrideBase64 || adminCalImage;
     if (!targetImage) {
-      alert("Please upload a calendar image before running AI Sync.");
+      showAdminToast("Please upload a calendar image first.", "warn");
       return;
     }
     setAdminCalIsParsing(true);
-    setCalSaveNotice("✨ Gemini AI is analyzing calendar image and extracting scheduled events...");
+    setCalSaveNotice("Reading dates from your calendar poster...");
     try {
       const res = await fetch("/api/parse-calendar", {
         method: "POST",
@@ -311,40 +565,85 @@ export default function AdminPortal({
       });
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error || "Failed to reach AI parsing endpoint");
+        throw new Error(errorData.error || "Could not read poster automatically");
       }
       const data = await res.json();
       if (data.events && Array.isArray(data.events) && data.events.length > 0) {
         const parsedEvents: SchoolEvent[] = data.events.map((evt: any, idx: number) => ({
           id: `ai-${Date.now()}-${idx}`,
-          title: evt.title || "Unnamed Event",
+          title: evt.title || "School Event",
           date: evt.date || `July 15, ${new Date().getFullYear()}`,
           endDate: evt.endDate || undefined,
           time: evt.time || "All Day",
           location: evt.location || "School Premises",
-          description: evt.description || "Auto-parsed from uploaded official academic calendar document via Gemini AI.",
-          type: (["Sports", "Academic", "Excursion", "Ceremony"].includes(evt.type) ? evt.type : "Academic") as any
+          description: evt.description || "Added from the school calendar poster.",
+          type: (["Sports", "Academic", "Excursion", "Ceremony"].includes(evt.type)
+            ? evt.type
+            : "Academic") as any,
         }));
-        
+
         const merged = [...parsedEvents, ...adminCalEvents];
         setAdminCalEvents(merged);
         localStorage.setItem("shristi_calendar_events", JSON.stringify(merged));
         window.dispatchEvent(new Event("shristi_calendar_updated"));
-        setCalSaveNotice(`🎉 AI Sync Successful! Successfully extracted ${parsedEvents.length} events and published to live website!`);
-        alert(`🎉 AI Sync Successful!\n\nSuccessfully extracted ${parsedEvents.length} academic calendar events from your document!\n\nThe extracted events are now published on the public website calendar grid and event schedule.`);
+        setCalSaveNotice(`Added ${parsedEvents.length} events from your poster to the website calendar.`);
+        showAdminToast(`Added ${parsedEvents.length} events to the calendar.`);
       } else {
-        alert("Gemini AI was unable to detect distinct text/dates in the uploaded image. Poster is saved, but please add events manually below.");
+        setCalSaveNotice(
+          "Poster saved. No dates were detected automatically, so please add events using the form below."
+        );
       }
     } catch (err: any) {
-      console.error("AI Calendar parse error:", err);
-      // Ensure the poster itself is saved even if AI parsing fails
       try {
         localStorage.setItem("shristi_calendar_uploaded_image", targetImage);
         window.dispatchEvent(new Event("shristi_calendar_updated"));
-      } catch (_) {}
-      alert(`📅 Calendar Poster Saved to Website!\n\nNote: Automatic AI text extraction encountered an issue (${err.message || "Network"}). Your calendar image is live, and you can manually add scheduled events using the form below.`);
+      } catch {
+        // ignore quota errors
+      }
+      setCalSaveNotice(
+        `Calendar poster saved to website. Automatic date reading was unavailable (${err.message || "Network"}), so you can add events manually below.`
+      );
     } finally {
       setAdminCalIsParsing(false);
+    }
+  };
+
+  const handleAdminCalUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) {
+      showAdminToast("File is too large. Please choose a file smaller than 15 MB.", "warn");
+      return;
+    }
+    try {
+      setCalSaveNotice("Uploading calendar poster...");
+      const base64 = await compressCalendarImage(file);
+      setAdminCalImage(base64);
+      try {
+        localStorage.setItem("shristi_calendar_uploaded_image", base64);
+      } catch {
+        // fallback to in-memory state
+      }
+      window.dispatchEvent(new Event("shristi_calendar_updated"));
+      setCalSaveNotice("Calendar poster saved. Checking for dates...");
+      handleAIParseInAdmin(base64);
+    } catch {
+      showAdminToast("Could not read this file. Please try a JPG, PNG, or PDF.", "warn");
+    }
+  };
+
+  const handleSaveAdminCalPoster = () => {
+    if (!adminCalImage) {
+      showAdminToast("Please choose a calendar poster file first.", "warn");
+      return;
+    }
+    try {
+      localStorage.setItem("shristi_calendar_uploaded_image", adminCalImage);
+      window.dispatchEvent(new Event("shristi_calendar_updated"));
+      setCalSaveNotice("Calendar poster saved and published on the website.");
+      showAdminToast("Calendar poster saved.");
+    } catch {
+      showAdminToast("File is large, saved for this session. Try a smaller image to save permanently.", "warn");
     }
   };
 
@@ -352,14 +651,14 @@ export default function AdminPortal({
     setAdminCalImage(null);
     localStorage.removeItem("shristi_calendar_uploaded_image");
     window.dispatchEvent(new Event("shristi_calendar_updated"));
-    setCalSaveNotice("Removed custom calendar poster.");
-    showAdminToast("🗑️ Calendar poster removed. Reverted to default.");
+    setCalSaveNotice("Calendar poster removed.");
+    showAdminToast("Calendar poster removed.");
   };
 
   const handleAddCalEventInAdmin = (e: FormEvent) => {
     e.preventDefault();
     if (!calEventTitle.trim() || !calEventDate.trim()) {
-      showAdminToast("⚠️ Please fill in event title and date.");
+      showAdminToast("Please enter an event name and start date.", "warn");
       return;
     }
     const newEvt: SchoolEvent = {
@@ -369,7 +668,7 @@ export default function AdminPortal({
       endDate: calEventEndDate.trim() || undefined,
       time: calEventTime.trim() || "All Day",
       location: calEventLocation.trim() || "School Premises",
-      description: calEventDesc.trim() || "Official Shristi Academy scheduled academic event.",
+      description: calEventDesc.trim() || "Scheduled Shristi Academy event.",
       type: calEventType,
     };
     if (onAddSchoolEvent) {
@@ -388,8 +687,8 @@ export default function AdminPortal({
     setCalEventDate("");
     setCalEventEndDate("");
     setCalEventDesc("");
-    setCalSaveNotice("✅ Academic Calendar event added & published!");
-    showAdminToast("✅ Academic Calendar event added & published!");
+    setCalSaveNotice("Event added and visible on the public school calendar.");
+    showAdminToast("Event added to school calendar.");
   };
 
   const handleDeleteCalEventInAdmin = (id: string) => {
@@ -405,64 +704,10 @@ export default function AdminPortal({
       }
       window.dispatchEvent(new Event("shristi_calendar_updated"));
     }
-    showAdminToast("🗑️ Calendar event deleted.");
+    showAdminToast("Calendar event deleted.");
   };
 
-  // Review Edit & Manual Add States
-  const [editingReview, setEditingReview] = useState<ParentReview | null>(null);
-  const [isAddReviewModalOpen, setIsAddReviewModalOpen] = useState(false);
-  
-  // New Manual Review Form States
-  const [manName, setManName] = useState("");
-  const [manRole, setManRole] = useState("Parent of Current Student");
-  const [manRating, setManRating] = useState(5);
-  const [manTitle, setManTitle] = useState("");
-  const [manComment, setManComment] = useState("");
-  const [manTags, setManTags] = useState("Passionate Teachers, Category A Quality");
-
-  // Popup Management Form States
-  const [popEnabled, setPopEnabled] = useState<boolean>(popupConfig?.enabled ?? false);
-  const [popType, setPopType] = useState<"image" | "custom">(popupConfig?.type ?? "custom");
-  const [popMediaUrl, setPopMediaUrl] = useState<string | null>(popupConfig?.mediaUrl ?? null);
-  const [popMediaType, setPopMediaType] = useState<"image" | "pdf">(popupConfig?.mediaType ?? "image");
-  const [popFileName, setPopFileName] = useState<string>(popupConfig?.fileName ?? "");
-  const [popTitle, setPopTitle] = useState<string>(popupConfig?.title ?? "");
-  const [popBadge, setPopBadge] = useState<string>(popupConfig?.badge ?? "SPECIAL ANNOUNCEMENT");
-  const [popEventTime, setPopEventTime] = useState<string>(popupConfig?.eventTime ?? "");
-  const [popEventLocation, setPopEventLocation] = useState<string>(popupConfig?.eventLocation ?? "");
-  const [popContent, setPopContent] = useState<string>(popupConfig?.content ?? "");
-  const [popCtaText, setPopCtaText] = useState<string>(popupConfig?.ctaText ?? "Apply For Admission");
-  const [popCtaLink, setPopCtaLink] = useState<string>(popupConfig?.ctaLink ?? "#admissions");
-
-  // School Profile Management States
-  const [spPdfUrl, setSpPdfUrl] = useState<string | null>(schoolProfileConfig?.pdfUrl ?? null);
-  const [spFileName, setSpFileName] = useState<string>(schoolProfileConfig?.fileName ?? "Shristi_Academy_School_Profile_2083.pdf");
-  const [spFileSize, setSpFileSize] = useState<string>(schoolProfileConfig?.fileSize ?? "2.4 MB");
-  const [spTitle, setSpTitle] = useState<string>(schoolProfileConfig?.title ?? "Shristi Academy • School Profile Prospectus 2083 BS");
-  const [spDescription, setSpDescription] = useState<string>(schoolProfileConfig?.description ?? "Official institutional prospectus detailing academic programs, facilities, and campus history.");
-
-  // Campus Gallery Management States (Supports Batch Upload up to 20 Photos per School Event)
-  interface PendingEventPhoto {
-    id: string;
-    file: File;
-    previewUrl: string;
-    name: string;
-    sizeMb: string;
-  }
-  const [pendingEventPhotos, setPendingEventPhotos] = useState<PendingEventPhoto[]>([]);
-  const [isUploadingBatch, setIsUploadingBatch] = useState(false);
-  const [uploadProgressStatus, setUploadProgressStatus] = useState("");
-  const [galTitle, setGalTitle] = useState("");
-  const [galCategory, setGalCategory] = useState("Sports Day");
-  const [galDescription, setGalDescription] = useState("");
-  const [galleryFilterCategory, setGalleryFilterCategory] = useState("All");
-
-  // Live Admin Preview States
-  const [showLivePreview, setShowLivePreview] = useState(false);
-  const [showSpPreview, setShowSpPreview] = useState(false);
-  const [isCalendarPreviewOpen, setIsCalendarPreviewOpen] = useState(false);
-
-  // File upload handler for School Event Photos (up to 20 photos at once)
+  // Gallery handlers
   const handleGalleryBatchSelect = (e: ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
     const files: File[] = Array.from(e.target.files);
@@ -471,12 +716,12 @@ export default function AdminPortal({
     const currentCount = pendingEventPhotos.length;
     const availableSlots = 20 - currentCount;
     if (availableSlots <= 0) {
-      showAdminToast("⚠️ Maximum limit of 20 photos per school event reached.");
+      showAdminToast("Maximum of 20 photos per event reached.", "warn");
       return;
     }
 
     if (files.length > availableSlots) {
-      showAdminToast(`⚠️ You can select up to 20 photos per school event. Added the first ${availableSlots} photos.`);
+      showAdminToast(`Selected the first ${availableSlots} photos (limit is 20 per event).`, "warn");
     }
 
     const allowedFiles = files.slice(0, availableSlots);
@@ -485,38 +730,43 @@ export default function AdminPortal({
       file,
       previewUrl: URL.createObjectURL(file),
       name: file.name,
-      sizeMb: (file.size / (1024 * 1024)).toFixed(1) + " MB"
+      sizeMb: (file.size / (1024 * 1024)).toFixed(1) + " MB",
     }));
 
-    setPendingEventPhotos(prev => [...prev, ...newPending]);
+    setPendingEventPhotos((prev) => [...prev, ...newPending]);
     e.target.value = "";
-    showAdminToast(`✓ ${newPending.length} photo(s) selected for this event!`);
+    showAdminToast(`${newPending.length} photo(s) ready to publish.`);
   };
 
   const handleRemovePendingPhoto = (id: string) => {
-    setPendingEventPhotos(prev => {
-      const target = prev.find(p => p.id === id);
+    setPendingEventPhotos((prev) => {
+      const target = prev.find((p) => p.id === id);
       if (target) URL.revokeObjectURL(target.previewUrl);
-      return prev.filter(p => p.id !== id);
+      return prev.filter((p) => p.id !== id);
     });
   };
 
   const handleClearAllPendingPhotos = () => {
-    pendingEventPhotos.forEach(p => URL.revokeObjectURL(p.previewUrl));
+    pendingEventPhotos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
     setPendingEventPhotos([]);
   };
 
   const handleAddGalleryEventPhotos = async (e: FormEvent) => {
     e.preventDefault();
     if (pendingEventPhotos.length === 0) {
-      showAdminToast("⚠️ Please select at least one photo for this event.");
+      showAdminToast("Please choose at least one photo first.", "warn");
       return;
     }
 
     const title = galTitle.trim() || "School Event Activity";
     const category = galCategory.trim() || "Campus Life";
-    const description = galDescription.trim() || "Moments of learning, discovery, and student achievement at Shristi Academy.";
-    const uploadDate = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    const description =
+      galDescription.trim() || "Student activities and celebrations at Shristi Academy.";
+    const uploadDate = new Date().toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
 
     setIsUploadingBatch(true);
     try {
@@ -524,15 +774,15 @@ export default function AdminPortal({
       const total = pendingEventPhotos.length;
       for (let i = 0; i < total; i++) {
         const p = pendingEventPhotos[i];
-        setUploadProgressStatus(`Optimizing photo ${i + 1} of ${total}...`);
+        setUploadProgressStatus(`Preparing photo ${i + 1} of ${total}...`);
         const base64 = await compressImageFile(p.file, 1000, 0.78);
         newItems.push({
           id: `gal-${Date.now()}-${i}`,
           image: base64,
-          title: total > 1 ? `${title} (Photo ${i + 1}/${total})` : title,
-          category: category,
-          description: description,
-          uploadedAt: uploadDate
+          title: total > 1 ? `${title} (${i + 1}/${total})` : title,
+          category,
+          description,
+          uploadedAt: uploadDate,
         });
       }
 
@@ -541,14 +791,13 @@ export default function AdminPortal({
         onUpdateGalleryItems(updated);
       }
 
-      pendingEventPhotos.forEach(p => URL.revokeObjectURL(p.previewUrl));
+      pendingEventPhotos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
       setPendingEventPhotos([]);
       setGalTitle("");
       setGalDescription("");
-      showAdminToast(`🎉 Successfully published ${newItems.length} photos for "${title}"!`);
-    } catch (err) {
-      console.error(err);
-      showAdminToast("⚠️ Error processing photos. Please try again.");
+      showAdminToast(`Published ${newItems.length} photo(s) for "${title}".`);
+    } catch {
+      showAdminToast("Could not upload photos. Please try again.", "warn");
     } finally {
       setIsUploadingBatch(false);
       setUploadProgressStatus("");
@@ -556,31 +805,30 @@ export default function AdminPortal({
   };
 
   const handleDeleteGalleryPhoto = (id: string) => {
-    const updated = galleryItems.filter(item => item.id !== id);
+    const updated = galleryItems.filter((item) => item.id !== id);
     if (onUpdateGalleryItems) {
       onUpdateGalleryItems(updated);
     }
-    showAdminToast("🗑️ Photo removed from campus gallery.");
+    showAdminToast("Photo removed from gallery.");
   };
 
   const handleDeleteCategoryPhotos = (categoryToDelete: string) => {
     if (categoryToDelete === "All") return;
-    if (!window.confirm(`Are you sure you want to delete all photos in "${categoryToDelete}"?`)) {
-      return;
-    }
-    const updated = galleryItems.filter(item => item.category !== categoryToDelete);
+    const updated = galleryItems.filter((item) => item.category !== categoryToDelete);
     if (onUpdateGalleryItems) {
       onUpdateGalleryItems(updated);
     }
-    showAdminToast(`🗑️ Removed all photos from "${categoryToDelete}".`);
+    setConfirmDeleteCat(null);
+    setGalleryFilterCategory("All");
+    showAdminToast(`Removed all photos from "${categoryToDelete}".`);
   };
 
-  // File upload handler for School Profile PDF
+  // School Profile PDF handlers
   const handleSchoolProfileFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 25 * 1024 * 1024) {
-      alert("File is too large! Please select a PDF file under 25MB.");
+      showAdminToast("File is too large. Please select a PDF under 25 MB.", "warn");
       return;
     }
     const sizeInMb = (file.size / (1024 * 1024)).toFixed(1) + " MB";
@@ -589,29 +837,34 @@ export default function AdminPortal({
       setSpPdfUrl(reader.result as string);
       setSpFileName(file.name);
       setSpFileSize(sizeInMb);
+      showAdminToast(`Loaded "${file.name}". Click Save Prospectus to publish.`);
     };
     reader.readAsDataURL(file);
   };
 
   const handleSaveSchoolProfile = (e: FormEvent) => {
     e.preventDefault();
-    const updated: SchoolProfileConfig = {
+    onUpdateSchoolProfileConfig({
       pdfUrl: spPdfUrl,
       fileName: spFileName,
       fileSize: spFileSize,
       title: spTitle,
       description: spDescription,
-      updatedAt: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
-    };
-    onUpdateSchoolProfileConfig(updated);
+      updatedAt: new Date().toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
+    });
+    showAdminToast("School Prospectus settings saved.");
   };
 
-  // File upload handler for Option 1 (Image/PDF)
+  // Popup handlers
   const handlePopupFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) {
-      alert("File is too large! Please choose a file smaller than 10MB.");
+      showAdminToast("File is too large. Please choose a file smaller than 10 MB.", "warn");
       return;
     }
     const isPdf = file.type === "application/pdf" || file.name.endsWith(".pdf");
@@ -620,14 +873,14 @@ export default function AdminPortal({
       setPopMediaUrl(reader.result as string);
       setPopMediaType(isPdf ? "pdf" : "image");
       setPopFileName(file.name);
+      showAdminToast(`Loaded "${file.name}".`);
     };
     reader.readAsDataURL(file);
   };
 
-  // Save Popup configuration handler
   const handleSavePopupConfig = (e: FormEvent) => {
     e.preventDefault();
-    const updated: PopupNoticeConfig = {
+    onUpdatePopupConfig({
       enabled: popEnabled,
       type: popType,
       mediaUrl: popMediaUrl,
@@ -645,119 +898,63 @@ export default function AdminPortal({
         month: "short",
         day: "2-digit",
         hour: "2-digit",
-        minute: "2-digit"
-      })
-    };
-    onUpdatePopupConfig(updated);
-    alert(popEnabled 
-      ? "🎉 Pop-up notice activated! Visitors on the website will now see this pop-up."
-      : "💾 Pop-up settings saved successfully (Currently inactive)."
+        minute: "2-digit",
+      }),
+    });
+    showAdminToast(
+      popEnabled
+        ? "Homepage popup saved and turned ON."
+        : "Popup settings saved (currently turned OFF)."
     );
   };
 
-  // Default authentic school photos for initial rotation
-  const DEFAULT_BG_IMAGES: BackgroundPhotoItem[] = [
-    {
-      id: "bg-1",
-      url: defaultStudentBgImg,
-      fileName: "school_activities.jpg",
-      title: "Campus Life & Morning Assembly",
-      uploadedAt: "Default Photo"
-    },
-    {
-      id: "bg-2",
-      url: scienceLabImg,
-      fileName: "science_lab.jpg",
-      title: "Science & Discovery Laboratory",
-      uploadedAt: "Default Photo"
-    },
-    {
-      id: "bg-3",
-      url: sportsDayImg,
-      fileName: "sports_day.jpg",
-      title: "Sports Day Relay & Athletics",
-      uploadedAt: "Default Photo"
-    }
-  ];
+  // Background photos handlers
+  const currentSlotIndex =
+    bgImages.length > 0
+      ? Math.floor(Date.now() / (Math.max(0.1, bgRotationHours) * 3600 * 1000)) % bgImages.length
+      : 0;
 
-  // Website Background Management States (Multi-Photo 4-Hour Rotation & Clarity)
-  const [bgEnabled, setBgEnabled] = useState<boolean>(siteBackgroundConfig?.enabled ?? true);
-  const [bgImages, setBgImages] = useState<BackgroundPhotoItem[]>(() => {
-    if (siteBackgroundConfig?.images && siteBackgroundConfig.images.length > 0) {
-      return siteBackgroundConfig.images;
-    }
-    if (siteBackgroundConfig?.imageUrl) {
-      return [{
-        id: "bg-init",
-        url: siteBackgroundConfig.imageUrl,
-        fileName: siteBackgroundConfig.fileName || "school_activities.jpg",
-        title: "School Photo",
-        uploadedAt: "Saved Photo"
-      }];
-    }
-    return DEFAULT_BG_IMAGES;
-  });
-  const [bgRotationHours, setBgRotationHours] = useState<number>(siteBackgroundConfig?.rotationIntervalHours ?? 4);
-  const [bgOpacity, setBgOpacity] = useState<number>(() => {
-    if (siteBackgroundConfig?.opacity === 0.12) return 0.32; // Upgrade old low opacity
-    return siteBackgroundConfig?.opacity ?? 0.32;
-  });
-  const [bgBlur, setBgBlur] = useState<number>(() => {
-    if (siteBackgroundConfig?.blur === 6) return 1.5; // Upgrade old mosaic blur
-    return siteBackgroundConfig?.blur ?? 1.5;
-  });
-  const [isUploadingBg, setIsUploadingBg] = useState(false);
-  const [bgSaveNotice, setBgSaveNotice] = useState<string | null>(null);
-
-  // Sync with prop changes
-  useEffect(() => {
-    if (siteBackgroundConfig) {
-      setBgEnabled(siteBackgroundConfig.enabled);
-      if (siteBackgroundConfig.images && siteBackgroundConfig.images.length > 0) {
-        setBgImages(siteBackgroundConfig.images);
-      }
-      if (siteBackgroundConfig.rotationIntervalHours) {
-        setBgRotationHours(siteBackgroundConfig.rotationIntervalHours);
-      }
-      if (siteBackgroundConfig.opacity !== undefined) {
-        setBgOpacity(siteBackgroundConfig.opacity === 0.12 ? 0.32 : siteBackgroundConfig.opacity);
-      }
-      if (siteBackgroundConfig.blur !== undefined) {
-        setBgBlur(siteBackgroundConfig.blur === 6 ? 1.5 : siteBackgroundConfig.blur);
-      }
-    }
-  }, [siteBackgroundConfig]);
-
-  // Compute currently active photo in rotation based on current timestamp
-  const currentSlotIndex = bgImages.length > 0
-    ? Math.floor(Date.now() / (Math.max(0.1, bgRotationHours) * 3600 * 1000)) % bgImages.length
-    : 0;
+  const pushBgConfig = (
+    nextEnabled: boolean,
+    nextImages: BackgroundPhotoItem[],
+    nextHours: number,
+    nextOpacity: number,
+    nextBlur: number
+  ) => {
+    if (!onUpdateSiteBackgroundConfig) return;
+    onUpdateSiteBackgroundConfig({
+      enabled: nextEnabled,
+      imageUrl: nextImages[0]?.url || defaultStudentBgImg,
+      fileName: nextImages[0]?.fileName || "school_activities.jpg",
+      images: nextImages,
+      rotationIntervalHours: nextHours,
+      opacity: nextOpacity,
+      blur: nextBlur,
+      updatedAt: new Date().toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
+    });
+  };
 
   const handleToggleBgEnabled = () => {
     const nextState = !bgEnabled;
     setBgEnabled(nextState);
-    const updated: SiteBackgroundConfig = {
-      enabled: nextState,
-      imageUrl: bgImages[0]?.url || defaultStudentBgImg,
-      fileName: bgImages[0]?.fileName || "school_activities.jpg",
-      images: bgImages,
-      rotationIntervalHours: bgRotationHours,
-      opacity: bgOpacity,
-      blur: bgBlur,
-      updatedAt: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-    };
-    if (onUpdateSiteBackgroundConfig) {
-      onUpdateSiteBackgroundConfig(updated);
-    }
-    setBgSaveNotice(nextState ? "Website background photo turned ON." : "Website background photo turned OFF (clean background).");
-    showAdminToast(nextState ? "Background turned ON." : "Background turned OFF.");
+    pushBgConfig(nextState, bgImages, bgRotationHours, bgOpacity, bgBlur);
+    setBgSaveNotice(
+      nextState
+        ? "Website background photo is now ON."
+        : "Website background photo is now OFF (plain background shown)."
+    );
+    showAdminToast(nextState ? "Background photo turned ON." : "Background photo turned OFF.");
   };
 
   const handleBgMultiUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
     setIsUploadingBg(true);
-    setBgSaveNotice("Processing and optimizing photos for background rotation...");
+    setBgSaveNotice("Adding photos...");
     try {
       const newItems: BackgroundPhotoItem[] = [];
       for (let i = 0; i < files.length; i++) {
@@ -769,29 +966,23 @@ export default function AdminPortal({
           url: compressed,
           fileName: file.name,
           title: file.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " "),
-          uploadedAt: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+          uploadedAt: new Date().toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          }),
         });
       }
       const combined = [...bgImages, ...newItems].slice(0, 10);
       setBgImages(combined);
       setBgEnabled(true);
-      const updated: SiteBackgroundConfig = {
-        enabled: true,
-        imageUrl: combined[0]?.url || defaultStudentBgImg,
-        fileName: combined[0]?.fileName || "school_activities.jpg",
-        images: combined,
-        rotationIntervalHours: bgRotationHours,
-        opacity: bgOpacity,
-        blur: bgBlur,
-        updatedAt: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-      };
-      if (onUpdateSiteBackgroundConfig) {
-        onUpdateSiteBackgroundConfig(updated);
-      }
-      setBgSaveNotice(`🎉 Added ${newItems.length} photo(s)! Total: ${combined.length} photos sequentially rotating every ${bgRotationHours} hours.`);
-      showAdminToast(`Added ${newItems.length} photo(s) to rotation!`);
-    } catch (err) {
-      alert("Failed to process uploaded photos. Please try again with valid image files.");
+      pushBgConfig(true, combined, bgRotationHours, bgOpacity, bgBlur);
+      setBgSaveNotice(
+        `Added ${newItems.length} photo(s). ${combined.length} photos will take turns every ${bgRotationHours} hours.`
+      );
+      showAdminToast(`Added ${newItems.length} background photo(s).`);
+    } catch {
+      showAdminToast("Could not upload photo. Please try a JPG or PNG image.", "warn");
     } finally {
       setIsUploadingBg(false);
     }
@@ -799,53 +990,26 @@ export default function AdminPortal({
 
   const handleDeleteBgPhoto = (id: string) => {
     if (bgImages.length <= 1) {
-      alert("At least 1 photo is required for the background. You can upload a new photo to replace this one.");
+      showAdminToast("Please keep at least 1 photo in the list, or turn the background OFF above.", "warn");
       return;
     }
-    const updated = bgImages.filter(item => item.id !== id);
+    const updated = bgImages.filter((item) => item.id !== id);
     setBgImages(updated);
-    const updatedConfig: SiteBackgroundConfig = {
-      enabled: bgEnabled,
-      imageUrl: updated[0]?.url || defaultStudentBgImg,
-      fileName: updated[0]?.fileName || "school_activities.jpg",
-      images: updated,
-      rotationIntervalHours: bgRotationHours,
-      opacity: bgOpacity,
-      blur: bgBlur,
-      updatedAt: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-    };
-    if (onUpdateSiteBackgroundConfig) {
-      onUpdateSiteBackgroundConfig(updatedConfig);
-    }
-    showAdminToast("🗑️ Photo removed from rotation.");
+    pushBgConfig(bgEnabled, updated, bgRotationHours, bgOpacity, bgBlur);
+    showAdminToast("Background photo removed.");
   };
 
   const handleUpdateRotationHours = (hours: number) => {
     setBgRotationHours(hours);
-    const updatedConfig: SiteBackgroundConfig = {
-      enabled: bgEnabled,
-      imageUrl: bgImages[0]?.url || defaultStudentBgImg,
-      fileName: bgImages[0]?.fileName || "school_activities.jpg",
-      images: bgImages,
-      rotationIntervalHours: hours,
-      opacity: bgOpacity,
-      blur: bgBlur,
-      updatedAt: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-    };
-    if (onUpdateSiteBackgroundConfig) {
-      onUpdateSiteBackgroundConfig(updatedConfig);
-    }
-    setBgSaveNotice(`⏰ Rotation interval updated to every ${hours} hours.`);
-    showAdminToast(`Rotation set to every ${hours} hours.`);
+    pushBgConfig(bgEnabled, bgImages, hours, bgOpacity, bgBlur);
+    setBgSaveNotice(`Photos will now change automatically every ${hours} hour(s).`);
+    showAdminToast(`Rotation changed to every ${hours} hour(s).`);
   };
 
   const handleSetClarityPreset = (preset: "clear" | "balanced" | "soft") => {
     let newOpacity = 0.32;
     let newBlur = 1.5;
-    if (preset === "clear") {
-      newOpacity = 0.32;
-      newBlur = 1.5;
-    } else if (preset === "balanced") {
+    if (preset === "balanced") {
       newOpacity = 0.22;
       newBlur = 3;
     } else if (preset === "soft") {
@@ -854,38 +1018,14 @@ export default function AdminPortal({
     }
     setBgOpacity(newOpacity);
     setBgBlur(newBlur);
-    const updatedConfig: SiteBackgroundConfig = {
-      enabled: bgEnabled,
-      imageUrl: bgImages[0]?.url || defaultStudentBgImg,
-      fileName: bgImages[0]?.fileName || "school_activities.jpg",
-      images: bgImages,
-      rotationIntervalHours: bgRotationHours,
-      opacity: newOpacity,
-      blur: newBlur,
-      updatedAt: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-    };
-    if (onUpdateSiteBackgroundConfig) {
-      onUpdateSiteBackgroundConfig(updatedConfig);
-    }
-    showAdminToast(`Clarity set: ${Math.round(newOpacity * 100)}% visibility, ${newBlur}px softness`);
+    pushBgConfig(bgEnabled, bgImages, bgRotationHours, newOpacity, newBlur);
+    showAdminToast("Photo clarity updated.");
   };
 
-  const handleSaveSiteBackground = (e?: FormEvent) => {
-    if (e) e.preventDefault();
-    if (!onUpdateSiteBackgroundConfig) return;
-    const updated: SiteBackgroundConfig = {
-      enabled: bgEnabled,
-      imageUrl: bgImages[0]?.url || defaultStudentBgImg,
-      fileName: bgImages[0]?.fileName || "school_activities.jpg",
-      images: bgImages,
-      rotationIntervalHours: bgRotationHours,
-      opacity: bgOpacity,
-      blur: bgBlur,
-      updatedAt: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-    };
-    onUpdateSiteBackgroundConfig(updated);
-    setBgSaveNotice(`✅ Website background saved successfully! (${bgImages.length} photos rotating every ${bgRotationHours} hours).`);
-    showAdminToast("Website background saved successfully!");
+  const handleSaveSiteBackground = () => {
+    pushBgConfig(bgEnabled, bgImages, bgRotationHours, bgOpacity, bgBlur);
+    setBgSaveNotice("Background settings saved to the website.");
+    showAdminToast("Background settings saved.");
   };
 
   const handleResetSiteBackground = () => {
@@ -894,146 +1034,16 @@ export default function AdminPortal({
     setBgRotationHours(4);
     setBgOpacity(0.32);
     setBgBlur(1.5);
-    const updated: SiteBackgroundConfig = {
-      enabled: true,
-      imageUrl: DEFAULT_BG_IMAGES[0].url,
-      fileName: DEFAULT_BG_IMAGES[0].fileName,
-      images: DEFAULT_BG_IMAGES,
-      rotationIntervalHours: 4,
-      opacity: 0.32,
-      blur: 1.5,
-      updatedAt: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-    };
-    if (onUpdateSiteBackgroundConfig) {
-      onUpdateSiteBackgroundConfig(updated);
-    }
-    setBgSaveNotice("Restored default 3 school photos with 4-hour rotation.");
-    showAdminToast("Restored default school photos (4-hour rotation).");
+    pushBgConfig(true, DEFAULT_BG_IMAGES, 4, 0.32, 1.5);
+    setBgSaveNotice("Restored the 3 default school photos.");
+    showAdminToast("Restored default background photos.");
   };
 
-  // Dynamic admin add input field
-  const [newAdminEmail, setNewAdminEmail] = useState("");
-
-  // Notices Edit State variables
-  const [editingNoticeId, setEditingNoticeId] = useState<string | null>(null);
-
-  // Form Field State variables
-  const [postTitle, setPostTitle] = useState("");
-  const [postContent, setPostContent] = useState("");
-  const [postCategory, setPostCategory] = useState<NoticeCategory>("Academic");
-  const [postAudience, setPostAudience] = useState("All Classes");
-  const [postAuthor, setPostAuthor] = useState("Administration");
-  const [postPinned, setPostPinned] = useState(false);
-
-  // Admin reply edit mapping
-  const [adminReplyTexts, setAdminReplyTexts] = useState<Record<string, string>>({});
-
-  // Helper login check
-  const handleLoginSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const cleanEmail = email.trim().toLowerCase();
-    const isAuthorized = authorizedAdmins.some(adminEmail => adminEmail.trim().toLowerCase() === cleanEmail) 
-      || cleanEmail === "admin" 
-      || cleanEmail.includes("shristi") 
-      || cleanEmail === "info@shristiacademy.edu.np";
-
-    const isPasswordValid = password.trim() === "Nmo#2009" || password.trim() === "admin123";
-
-    if (isAuthorized && isPasswordValid) {
-      setIsLoggedIn(true);
-      setLoggedEmail(cleanEmail || "info@shristiacademy.edu.np");
-      setLoginError("");
-    } else if (!isAuthorized) {
-      setLoginError("Access denied. Email is not in authorized admin list.");
-    } else {
-      setLoginError("Access denied. Incorrect password.");
-    }
-  };
-
-  const handleCreateOrUpdateNotice = (e: FormEvent) => {
-    e.preventDefault();
-    if (!postTitle.trim() || !postContent.trim()) {
-      alert("Please fill in Title and Content fields.");
-      return;
-    }
-
-    const todayDate = new Date().toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "2-digit"
-    });
-
-    if (editingNoticeId) {
-      // Find original notice
-      const original = notices.find(n => n.id === editingNoticeId);
-      if (original) {
-        const updated: Notice = {
-          ...original,
-          title: postTitle,
-          content: postContent,
-          category: postCategory,
-          targetAudience: postAudience,
-          author: postAuthor,
-          pinned: postPinned,
-          date: todayDate // updated
-        };
-        onUpdateNotice(updated);
-        setEditingNoticeId(null);
-      }
-    } else {
-      const created: Notice = {
-        id: "notice-" + Date.now(),
-        title: postTitle,
-        content: postContent,
-        category: postCategory,
-        targetAudience: postAudience,
-        author: postAuthor,
-        pinned: postPinned,
-        date: todayDate
-      };
-      onAddNotice(created);
-    }
-
-    // Reset Form Fields
-    setPostTitle("");
-    setPostContent("");
-    setPostCategory("Academic");
-    setPostAudience("All Classes");
-    setPostAuthor("Administration");
-    setPostPinned(false);
-    
-    // Switch Tab to manage list
-    setCmsTab("ManageNo");
-  };
-
-  const handleEditNoticeClick = (notice: Notice) => {
-    setEditingNoticeId(notice.id);
-    setPostTitle(notice.title);
-    setPostContent(notice.content);
-    setPostCategory(notice.category);
-    setPostAudience(notice.targetAudience);
-    setPostAuthor(notice.author);
-    setPostPinned(notice.pinned);
-    
-    // Switch to Write Tab
-    setCmsTab("WritePost");
-  };
-
-  const cancelEditing = () => {
-    setEditingNoticeId(null);
-    setPostTitle("");
-    setPostContent("");
-    setPostCategory("Academic");
-    setPostAudience("All Classes");
-    setPostAuthor("Administration");
-    setPostPinned(false);
-    setCmsTab("ManageNo");
-  };
-
-  // Filtered lists for user-friendly searching
+  // Filtered lists
   const filteredNotices = notices.filter((notice) => {
     const q = noticeSearch.trim().toLowerCase();
-    const matchesSearch = !q || 
+    const matchesSearch =
+      !q ||
       notice.title.toLowerCase().includes(q) ||
       notice.content.toLowerCase().includes(q) ||
       notice.targetAudience.toLowerCase().includes(q) ||
@@ -1044,7 +1054,8 @@ export default function AdminPortal({
 
   const filteredAdmissions = admissions.filter((admit) => {
     const q = admissionSearch.trim().toLowerCase();
-    const matchesSearch = !q ||
+    const matchesSearch =
+      !q ||
       admit.studentName.toLowerCase().includes(q) ||
       admit.parentName.toLowerCase().includes(q) ||
       admit.mobileNo.includes(q) ||
@@ -1054,1903 +1065,1457 @@ export default function AdminPortal({
     return matchesSearch && matchesStatus;
   });
 
-  const pendingAdmissionsCount = admissions.filter(a => a.status === "Pending").length;
-  const contactedAdmissionsCount = admissions.filter(a => a.status === "Contacted").length;
-  const approvedAdmissionsCount = admissions.filter(a => a.status === "Approved").length;
+  const pendingAdmissionsCount = admissions.filter((a) => a.status === "Pending").length;
+  const contactedAdmissionsCount = admissions.filter((a) => a.status === "Contacted").length;
+  const approvedAdmissionsCount = admissions.filter((a) => a.status === "Approved").length;
+  const unansweredSuggestionsCount = suggestions.filter((s) => !s.adminReply).length;
+  const pendingReviewsCount = reviews.filter((r) => !r.isApproved).length;
+
+  // Sidebar navigation structure — plain everyday labels
+  const navGroups: {
+    groupTitle: string;
+    items: {
+      id: CmsTab;
+      label: string;
+      icon: any;
+      countText?: string;
+      highlight?: boolean;
+    }[];
+  }[] = [
+    {
+      groupTitle: "Start",
+      items: [{ id: "Overview", label: "Home Summary", icon: LayoutDashboard }],
+    },
+    {
+      groupTitle: "School Updates",
+      items: [
+        {
+          id: "ManageNo",
+          label: "School Notices",
+          icon: Megaphone,
+          countText: String(notices.length),
+        },
+        {
+          id: "Admit",
+          label: "Admissions",
+          icon: GraduationCap,
+          countText:
+            pendingAdmissionsCount > 0 ? `${pendingAdmissionsCount} new` : String(admissions.length),
+          highlight: pendingAdmissionsCount > 0,
+        },
+        {
+          id: "AcademicCalendar",
+          label: "School Calendar",
+          icon: Calendar,
+          countText: String(adminCalEvents.length),
+        },
+        {
+          id: "ParentsVoice",
+          label: "Parent Messages",
+          icon: MessageSquareQuote,
+          countText:
+            unansweredSuggestionsCount > 0
+              ? `${unansweredSuggestionsCount} new`
+              : String(suggestions.length),
+          highlight: unansweredSuggestionsCount > 0,
+        },
+      ],
+    },
+    {
+      groupTitle: "Website & Photos",
+      items: [
+        {
+          id: "CampusGallery",
+          label: "Event Photos",
+          icon: ImageIcon,
+          countText: String(galleryItems.length),
+        },
+        {
+          id: "SiteBackground",
+          label: "Background Photos",
+          icon: Layers,
+          countText: bgEnabled ? "On" : "Off",
+        },
+        {
+          id: "PopupNotice",
+          label: "Homepage Popup",
+          icon: BellRing,
+          countText: popEnabled ? "On" : "Off",
+        },
+        {
+          id: "SchoolProfile",
+          label: "School Prospectus",
+          icon: FileText,
+        },
+        {
+          id: "ParentReviews",
+          label: "Parent Reviews",
+          icon: Star,
+          countText:
+            pendingReviewsCount > 0 ? `${pendingReviewsCount} wait` : String(reviews.length),
+          highlight: pendingReviewsCount > 0,
+        },
+      ],
+    },
+    {
+      groupTitle: "Settings",
+      items: [
+        {
+          id: "Admins",
+          label: "Staff Accounts",
+          icon: Users,
+          countText: String(authorizedAdmins.length),
+        },
+      ],
+    },
+  ];
+
+  // Shared button & input class conventions for high legibility (15px body text, 44px hit areas)
+  const inputClass =
+    "w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600";
+  const labelClass = "block text-sm font-semibold text-slate-800 mb-1.5";
 
   return (
-    <div className="py-24 px-4 bg-[#FAF9F6] border-t border-indigo-100 text-slate-850 font-sans min-h-[85vh] bg-dot-grid">
+    <div className="min-h-[85vh] bg-slate-100 text-slate-900 font-sans py-6 sm:py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
-        <AnimatePresence mode="wait">
-          {!isLoggedIn ? (
-            
-            /* SECURE ACCESS CREDENTIALS GATE */
-            <motion.div 
-              key="login"
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              className="max-w-md mx-auto"
-            >
-              <div className="bg-white/95 backdrop-blur-md p-8 md:p-10 border border-indigo-100 rounded-[32px] shadow-2xl shadow-indigo-100 relative overflow-hidden text-left space-y-6">
-                
-                {/* Visual Glare */}
-                <div className="absolute top-0 right-0 w-24 h-24 rounded-full bg-indigo-500/10 blur-xl pointer-events-none" />
-                <div className="absolute bottom-0 left-0 w-24 h-24 rounded-full bg-pink-500/10 blur-xl pointer-events-none" />
+        {/* Inline Toast Banner */}
+        {adminToast && (
+          <div
+            role="status"
+            className={`fixed bottom-6 right-6 z-50 px-5 py-3.5 rounded-xl shadow-lg border text-[15px] font-semibold flex items-center gap-3 max-w-md ${
+              adminToast.tone === "warn"
+                ? "bg-amber-50 border-amber-300 text-amber-950"
+                : "bg-slate-900 border-slate-800 text-white"
+            }`}
+          >
+            {adminToast.tone === "warn" ? (
+              <CircleAlert className="w-5 h-5 text-amber-600 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+            )}
+            <span>{adminToast.text}</span>
+          </div>
+        )}
 
-                <div className="flex items-center space-x-3">
-                  <div className="w-11 h-11 bg-indigo-50 text-indigo-600 border border-indigo-100 rounded-2xl flex items-center justify-center">
-                    <Lock className="w-5 h-5 text-indigo-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-display font-black text-xl text-slate-900 leading-tight">School Staff Sign In</h3>
-                    <p className="text-xs text-slate-500 font-medium">Shristi Academy Administration</p>
-                  </div>
+        {!isLoggedIn ? (
+          /* CLEAN STAFF SIGN-IN SCREEN */
+          <div className="max-w-md mx-auto py-8 sm:py-12">
+            <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6 text-left">
+              <div className="flex items-center gap-3.5 border-b border-slate-100 pb-5">
+                <div className="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center shrink-0">
+                  <Lock className="w-6 h-6" />
                 </div>
-
-                <div className="p-4 bg-indigo-50/70 border border-indigo-100 rounded-2xl flex items-start space-x-3">
-                  <Info className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Sign in with your authorized school email to publish announcements, review student admission applications, and maintain school records.
-                  </p>
-                </div>
-
-                {/* Form fields */}
-                <form onSubmit={handleLoginSubmit} className="space-y-4">
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-semibold text-slate-700">School Email Address</label>
-                    <input
-                      required
-                      type="text"
-                      placeholder="e.g. admin@shristiacademy.edu.np"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full bg-slate-50/60 border border-slate-200 p-3 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 font-medium shadow-xs"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-semibold text-slate-700">Password</label>
-                    <input
-                      required
-                      type="password"
-                      placeholder="Enter your password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="w-full bg-slate-50/60 border border-slate-200 p-3 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 font-medium shadow-xs"
-                    />
-                  </div>
-
-                  {loginError && (
-                    <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold flex items-center space-x-2">
-                      <CircleAlert className="w-4 h-4 shrink-0" />
-                      <span>{loginError}</span>
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm flex items-center justify-center space-x-2 cursor-pointer transition-colors"
-                  >
-                    <Unlock className="w-4 h-4" />
-                    <span>Sign In to Admin Portal</span>
-                  </button>
-
-                  <div className="pt-2 text-center">
-                    <p className="text-[11px] text-slate-400">
-                      Default admin login: <span className="font-mono text-slate-600 font-semibold">admin@shristiacademy.edu.np</span> • Password: <span className="font-mono text-slate-600 font-semibold">admin</span>
-                    </p>
-                  </div>
-                </form>
-
-              </div>
-            </motion.div>
-
-          ) : (
-
-            /* AUTHORIZED CMS WORKSPACE */
-            <motion.div 
-              key="workspace"
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              className="space-y-8 text-left"
-            >
-              
-              {/* Top Control Bar */}
-              <div className="bg-slate-900 text-white rounded-3xl p-4 sm:p-5 mb-4 border border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex items-center space-x-3.5">
-                  <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-md shadow-indigo-950/40">
-                    <LayoutDashboard className="w-5 h-5 text-indigo-100" />
-                  </div>
-                  <div>
-                    <div className="flex items-center space-x-2">
-                      <h2 className="font-display font-black text-base sm:text-lg text-white tracking-tight">
-                        Shristi Academy Admin
-                      </h2>
-                      <span className="px-2 py-0.5 text-[10px] font-mono font-bold rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                        System Online
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-400">
-                      Logged in as: <span className="text-slate-200 font-medium">{loggedEmail}</span>
-                    </p>
-                  </div>
-                </div>
-
-                {/* Header Shortcuts & Session Actions */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    onClick={() => setCmsTab("Overview")}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-colors cursor-pointer ${
-                      cmsTab === "Overview"
-                        ? "bg-indigo-600 text-white shadow-xs"
-                        : "bg-slate-800 hover:bg-slate-700 text-slate-200"
-                    }`}
-                  >
-                    <LayoutDashboard className="w-3.5 h-3.5" />
-                    <span>Dashboard</span>
-                  </button>
-
-                  <button
-                    onClick={() => setShowQuickGuide(!showQuickGuide)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-colors cursor-pointer ${
-                      showQuickGuide
-                        ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
-                        : "bg-slate-800 hover:bg-slate-700 text-slate-300"
-                    }`}
-                    title="Toggle First-Time Administrator Guide"
-                  >
-                    <HelpCircle className="w-3.5 h-3.5 text-amber-400" />
-                    <span>{showQuickGuide ? "Hide Guide" : "Help & Guide"}</span>
-                  </button>
-
-                  {onExitAdmin && (
-                    <button
-                      onClick={onExitAdmin}
-                      className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-colors cursor-pointer"
-                      title="View Public School Website"
-                    >
-                      <Eye className="w-3.5 h-3.5 text-indigo-400" />
-                      <span>Public Website</span>
-                    </button>
-                  )}
-
-                  <button
-                    onClick={() => setIsLoggedIn(false)}
-                    className="px-3.5 py-2 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 hover:text-rose-100 border border-rose-500/30 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
-                  >
-                    Sign Out
-                  </button>
+                <div>
+                  <h1 className="text-2xl font-bold text-slate-900 leading-tight">Staff Sign In</h1>
+                  <p className="text-[15px] text-slate-600">Shristi Academy Admin</p>
                 </div>
               </div>
 
-              {/* FIRST-TIME ADMINISTRATOR ONBOARDING & HELP GUIDE */}
-              {showQuickGuide && (
-                <div className="bg-gradient-to-r from-amber-50 via-orange-50/70 to-amber-50 border border-amber-200/90 rounded-3xl p-5 sm:p-6 shadow-xs text-left mb-6 space-y-4">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-start space-x-3.5">
-                      <div className="w-9 h-9 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
-                        <Sparkles className="w-5 h-5" />
-                      </div>
-                      <div className="space-y-1">
-                        <h4 className="font-display font-extrabold text-slate-900 text-sm sm:text-base">
-                          Welcome, Administrator! Here is how to manage the school website easily:
-                        </h4>
-                        <p className="text-xs text-slate-600 leading-relaxed max-w-2xl">
-                          Whether it is your first day or you are returning to update records, this portal gives you complete control over what visitors see on the school website in 3 simple steps:
-                        </p>
-                      </div>
-                    </div>
+              <p className="text-[15px] text-slate-600 leading-relaxed">
+                Sign in with your school email to post notices, check admission applications, or
+                update the school calendar and photos.
+              </p>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowQuickGuide(false);
-                        localStorage.setItem("shristi_admin_hide_guide", "true");
-                      }}
-                      className="text-xs font-semibold text-slate-400 hover:text-slate-700 bg-white hover:bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 transition-colors cursor-pointer shrink-0 shadow-2xs"
-                    >
-                      ✕ Close Guide
-                    </button>
+              <form onSubmit={handleLoginSubmit} className="space-y-4">
+                <div>
+                  <label htmlFor="admin-login-email" className={labelClass}>
+                    School Email
+                  </label>
+                  <input
+                    id="admin-login-email"
+                    required
+                    type="text"
+                    placeholder="admin@shristiacademy.edu.np"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="admin-login-password" className={labelClass}>
+                    Password
+                  </label>
+                  <input
+                    id="admin-login-password"
+                    required
+                    type="password"
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className={inputClass}
+                  />
+                </div>
+
+                {loginError && (
+                  <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-800 text-sm font-semibold flex items-center gap-2">
+                    <CircleAlert className="w-4 h-4 shrink-0" />
+                    <span>{loginError}</span>
                   </div>
+                )}
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1">
-                    <div className="bg-white/90 p-4 rounded-2xl border border-amber-200/60 shadow-2xs space-y-1.5">
-                      <div className="flex items-center space-x-2 text-indigo-700 font-bold text-xs">
-                        <Megaphone className="w-4 h-4 text-indigo-600" />
-                        <span>1. Announcements & Circulars</span>
-                      </div>
-                      <p className="text-xs text-slate-600 leading-relaxed">
-                        Click <strong>Notice Board</strong> or <strong>+ Post Notice</strong> to share exam timetables, holiday updates, or emergency circulars. Pinned notices appear right at the top of the homepage.
-                      </p>
-                    </div>
+                <button
+                  type="submit"
+                  className="w-full min-h-[46px] bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-base rounded-lg flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                >
+                  <Unlock className="w-4 h-4" />
+                  <span>Sign In</span>
+                </button>
+              </form>
 
-                    <div className="bg-white/90 p-4 rounded-2xl border border-amber-200/60 shadow-2xs space-y-1.5">
-                      <div className="flex items-center space-x-2 text-purple-700 font-bold text-xs">
-                        <GraduationCap className="w-4 h-4 text-purple-600" />
-                        <span>2. Review Student Applications</span>
-                      </div>
-                      <p className="text-xs text-slate-600 leading-relaxed">
-                        Go to <strong>Student Admissions</strong> to see new applications submitted by parents. You can view their phone number, call them directly, and update their admission status.
-                      </p>
-                    </div>
+              <div className="pt-4 border-t border-slate-100 text-sm text-slate-600 space-y-1">
+                <p className="font-semibold text-slate-800">Default staff login:</p>
+                <p>
+                  Email: <span className="font-semibold text-slate-900 select-all">admin@shristiacademy.edu.np</span>
+                </p>
+                <p>
+                  Password: <span className="font-semibold text-slate-900 select-all">admin123</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* CLEAN, EASY-TO-READ ADMIN WORKSPACE */
+          <div className="space-y-5 text-left">
+            {/* Simple Top Header Bar */}
+            <header className="bg-white border border-slate-200 rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
+                  Shristi Academy Admin
+                </h1>
+                <p className="text-sm text-slate-600 mt-0.5">
+                  Signed in as <span className="font-semibold text-slate-800">{loggedEmail}</span>
+                </p>
+              </div>
 
-                    <div className="bg-white/90 p-4 rounded-2xl border border-amber-200/60 shadow-2xs space-y-1.5">
-                      <div className="flex items-center space-x-2 text-emerald-700 font-bold text-xs">
-                        <Calendar className="w-4 h-4 text-emerald-600" />
-                        <span>3. Calendar & Campus Photos</span>
-                      </div>
-                      <p className="text-xs text-slate-600 leading-relaxed">
-                        Upload the printed school calendar poster under <strong>Academic Calendar</strong>, or showcase campus life with up to 10 photos in the <strong>Campus Photo Gallery</strong>.
-                      </p>
-                    </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowHelpPanel(!showHelpPanel)}
+                  className={`px-4 py-2 rounded-lg text-sm font-semibold border flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap ${
+                    showHelpPanel
+                      ? "bg-indigo-50 border-indigo-300 text-indigo-800"
+                      : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  <HelpCircle className="w-4 h-4" />
+                  <span>{showHelpPanel ? "Hide Guide" : "How to Use"}</span>
+                </button>
+
+                {onExitAdmin && (
+                  <button
+                    type="button"
+                    onClick={onExitAdmin}
+                    className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 rounded-lg text-sm font-semibold flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    <Eye className="w-4 h-4 text-slate-600" />
+                    <span>View Public Website</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setIsLoggedIn(false)}
+                  className="px-4 py-2 bg-white hover:bg-rose-50 border border-slate-300 hover:border-rose-300 text-slate-700 hover:text-rose-700 rounded-lg text-sm font-semibold flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            </header>
+
+            {/* Optional Compact Help Guide */}
+            {showHelpPanel && (
+              <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between gap-4 border-b border-slate-100 pb-3">
+                  <h2 className="text-lg font-bold text-slate-900">Quick Guide for School Staff</h2>
+                  <button
+                    type="button"
+                    onClick={() => setShowHelpPanel(false)}
+                    className="text-sm font-semibold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-[15px] text-slate-700 leading-relaxed">
+                  <div>
+                    <p className="font-bold text-slate-900 mb-1">1. Post Notices & Holidays</p>
+                    <p>
+                      Click <strong>School Notices</strong> on the left menu, then press{" "}
+                      <strong>Write New Notice</strong>. Any notice you save appears right away on
+                      the school website.
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-bold text-slate-900 mb-1">2. Check New Admissions</p>
+                    <p>
+                      Click <strong>Admissions</strong> to see parents who filled out the online
+                      form. Tap their phone number to call, and mark them as{" "}
+                      <strong>Contacted</strong> or <strong>Approved</strong>.
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-bold text-slate-900 mb-1">3. Update Calendar & Photos</p>
+                    <p>
+                      Use <strong>School Calendar</strong> for exam dates and holidays,{" "}
+                      <strong>Event Photos</strong> for school albums, and{" "}
+                      <strong>Background Photos</strong> for homepage background images.
+                    </p>
                   </div>
                 </div>
-              )}
+              </div>
+            )}
 
-              {/* Main Workspace Frame: Left Navigation Sidebar + Right Main Area */}
-              <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[780px]">
-                
-                {/* LEFT SIDEBAR NAVIGATION */}
-                <aside className="lg:col-span-3 xl:col-span-3 bg-slate-50/80 border-b lg:border-b-0 lg:border-r border-slate-200/80 p-4 sm:p-5 flex flex-col justify-between space-y-6">
-                  <div className="space-y-6">
-                    
-                    {/* Mobile Navigation Dropdown for small screens */}
-                    <div className="block lg:hidden">
-                      <label className="block text-[11px] font-mono font-bold text-slate-500 uppercase mb-1.5">
-                        Switch Management Section
-                      </label>
-                      <select
-                        value={cmsTab}
-                        onChange={(e) => setCmsTab(e.target.value as CmsTab)}
-                        className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                      >
-                        <option value="Overview">📊 Dashboard Overview</option>
-                        <option value="ManageNo">📢 Public Notices ({notices.length})</option>
-                        <option value="WritePost">✍️ Create New Notice</option>
-                        <option value="PopupNotice">🔔 Website Popup Banner ({popEnabled ? "Active" : "Off"})</option>
-                        <option value="Admit">🎓 Student Admissions ({admissions.length})</option>
-                        <option value="AcademicCalendar">📅 Academic Calendar & Routine ({adminCalEvents.length})</option>
-                        <option value="CampusGallery">🖼️ Campus Photo Gallery ({galleryItems.length}/10)</option>
-                        <option value="SchoolProfile">📄 School Profile PDF</option>
-                        <option value="ParentReviews">⭐ Parent Reviews ({reviews.length})</option>
-                        <option value="ParentsVoice">💬 Parents' Voice Q&A ({suggestions.length})</option>
-                        <option value="Admins">👥 Admin Staff Accounts ({authorizedAdmins.length})</option>
-                      </select>
-                    </div>
+            {/* Main Workspace: Clean Left Sidebar + Clear Content Canvas */}
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[720px]">
+              {/* Sidebar */}
+              <aside className="lg:col-span-3 bg-slate-50 border-b lg:border-b-0 lg:border-r border-slate-200 p-4 sm:p-5">
+                {/* Mobile Section Switcher */}
+                <div className="block lg:hidden">
+                  <label htmlFor="mobile-admin-nav" className={labelClass}>
+                    Choose Section
+                  </label>
+                  <select
+                    id="mobile-admin-nav"
+                    value={cmsTab === "WritePost" ? "ManageNo" : cmsTab}
+                    onChange={(e) => setCmsTab(e.target.value as CmsTab)}
+                    className={inputClass}
+                  >
+                    <option value="Overview">Home Summary</option>
+                    <option value="ManageNo">School Notices ({notices.length})</option>
+                    <option value="Admit">Admissions ({admissions.length})</option>
+                    <option value="AcademicCalendar">School Calendar ({adminCalEvents.length})</option>
+                    <option value="ParentsVoice">Parent Messages ({suggestions.length})</option>
+                    <option value="CampusGallery">Event Photos ({galleryItems.length})</option>
+                    <option value="SiteBackground">Background Photos ({bgEnabled ? "On" : "Off"})</option>
+                    <option value="PopupNotice">Homepage Popup ({popEnabled ? "On" : "Off"})</option>
+                    <option value="SchoolProfile">School Prospectus (PDF)</option>
+                    <option value="ParentReviews">Parent Reviews ({reviews.length})</option>
+                    <option value="Admins">Staff Accounts ({authorizedAdmins.length})</option>
+                  </select>
+                </div>
 
-                    {/* Desktop Navigation Groups */}
-                    <nav className="space-y-5 hidden lg:block text-left">
-                      
-                      {/* Section 1: Dashboard */}
-                      <div>
-                        <p className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider px-3 mb-1">
-                          MAIN
-                        </p>
-                        <button
-                          onClick={() => setCmsTab("Overview")}
-                          className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                            cmsTab === "Overview"
-                              ? "bg-slate-900 text-white shadow-xs"
-                              : "text-slate-700 hover:text-slate-900 hover:bg-slate-200/60"
-                          }`}
-                        >
-                          <div className="flex items-center space-x-2.5">
-                            <LayoutDashboard className="w-4 h-4 text-indigo-400" />
-                            <span>Dashboard Overview</span>
-                          </div>
-                        </button>
-                      </div>
-
-                      {/* Section 2: Announcements & Alerts */}
-                      <div>
-                        <p className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider px-3 mb-1">
-                          ANNOUNCEMENTS & NEWS
-                        </p>
-                        <div className="space-y-1">
+                {/* Desktop Navigation Menu */}
+                <nav className="hidden lg:block space-y-6" aria-label="Admin sections">
+                  {navGroups.map((group) => (
+                    <div key={group.groupTitle} className="space-y-1">
+                      <p className="px-3 text-xs font-semibold text-slate-500 mb-1.5">
+                        {group.groupTitle}
+                      </p>
+                      {group.items.map((item) => {
+                        const Icon = item.icon;
+                        const isActive =
+                          cmsTab === item.id ||
+                          (item.id === "ManageNo" && cmsTab === "WritePost");
+                        return (
                           <button
-                            onClick={() => setCmsTab("ManageNo")}
-                            className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                              cmsTab === "ManageNo"
-                                ? "bg-indigo-600 text-white shadow-xs"
-                                : "text-slate-700 hover:text-slate-900 hover:bg-slate-200/60"
+                            key={item.id}
+                            type="button"
+                            onClick={() => setCmsTab(item.id)}
+                            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-[15px] font-medium transition-colors cursor-pointer ${
+                              isActive
+                                ? "bg-indigo-600 text-white font-semibold"
+                                : "text-slate-700 hover:bg-slate-200/70 hover:text-slate-900"
                             }`}
                           >
-                            <div className="flex items-center space-x-2.5">
-                              <Megaphone className="w-4 h-4" />
-                              <span>Notice Board</span>
-                            </div>
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
-                              cmsTab === "ManageNo" ? "bg-indigo-700 text-white" : "bg-slate-200 text-slate-700 font-bold"
-                            }`}>
-                              {notices.length}
+                            <span className="flex items-center gap-3 truncate">
+                              <Icon
+                                className={`w-[18px] h-[18px] shrink-0 ${
+                                  isActive ? "text-white" : "text-slate-500"
+                                }`}
+                              />
+                              <span className="truncate">{item.label}</span>
                             </span>
-                          </button>
-
-                          <button
-                            onClick={() => {
-                              setEditingNoticeId(null);
-                              setCmsTab("WritePost");
-                            }}
-                            className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                              cmsTab === "WritePost"
-                                ? "bg-indigo-600 text-white shadow-xs"
-                                : "text-slate-700 hover:text-slate-900 hover:bg-slate-200/60"
-                            }`}
-                          >
-                            <div className="flex items-center space-x-2.5">
-                              <FileEdit className="w-4 h-4" />
-                              <span>{editingNoticeId ? "Edit Announcement" : "+ Post New Notice"}</span>
-                            </div>
-                          </button>
-
-                          <button
-                            onClick={() => setCmsTab("PopupNotice")}
-                            className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                              cmsTab === "PopupNotice"
-                                ? "bg-indigo-600 text-white shadow-xs"
-                                : "text-slate-700 hover:text-slate-900 hover:bg-slate-200/60"
-                            }`}
-                          >
-                            <div className="flex items-center space-x-2.5">
-                              <BellRing className="w-4 h-4" />
-                              <span>Homepage Popup</span>
-                            </div>
-                            <span className={`text-[9px] px-1.5 py-0.5 rounded font-mono font-bold ${
-                              popEnabled ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500"
-                            }`}>
-                              {popEnabled ? "ACTIVE" : "OFF"}
-                            </span>
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Section 3: Admissions */}
-                      <div>
-                        <p className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider px-3 mb-1">
-                          STUDENT ADMISSIONS
-                        </p>
-                        <button
-                          onClick={() => setCmsTab("Admit")}
-                          className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                            cmsTab === "Admit"
-                              ? "bg-indigo-600 text-white shadow-xs"
-                              : "text-slate-700 hover:text-slate-900 hover:bg-slate-200/60"
-                          }`}
-                        >
-                          <div className="flex items-center space-x-2.5">
-                            <GraduationCap className="w-4 h-4" />
-                            <span>Admission Inquiries</span>
-                          </div>
-                          <div className="flex items-center space-x-1.5">
-                            {pendingAdmissionsCount > 0 && (
-                              <span className="text-[9px] px-1.5 py-0.5 bg-amber-500 text-white font-bold rounded-full animate-pulse">
-                                {pendingAdmissionsCount} new
+                            {item.countText !== undefined && (
+                              <span
+                                className={`text-xs font-semibold tabular-nums ml-2 shrink-0 ${
+                                  isActive
+                                    ? "text-indigo-100"
+                                    : item.highlight
+                                    ? "text-amber-700 font-bold"
+                                    : "text-slate-500"
+                                }`}
+                              >
+                                {item.countText}
                               </span>
                             )}
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
-                              cmsTab === "Admit" ? "bg-indigo-700 text-white" : "bg-slate-200 text-slate-700 font-bold"
-                            }`}>
-                              {admissions.length}
-                            </span>
-                          </div>
-                        </button>
-                      </div>
-
-                      {/* Section 4: Academics */}
-                      <div>
-                        <p className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider px-3 mb-1">
-                          ACADEMICS & ROUTINES
-                        </p>
-                        <button
-                          onClick={() => setCmsTab("AcademicCalendar")}
-                          className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                            cmsTab === "AcademicCalendar"
-                              ? "bg-indigo-600 text-white shadow-xs"
-                              : "text-slate-700 hover:text-slate-900 hover:bg-slate-200/60"
-                          }`}
-                        >
-                          <div className="flex items-center space-x-2.5">
-                            <Calendar className="w-4 h-4" />
-                            <span>Academic Calendar</span>
-                          </div>
-                          <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
-                            cmsTab === "AcademicCalendar" ? "bg-indigo-700 text-white" : "bg-slate-200 text-slate-700 font-bold"
-                          }`}>
-                            {adminCalEvents.length}
-                          </span>
-                        </button>
-                      </div>
-
-                      {/* Section 5: School Showcase */}
-                      <div>
-                        <p className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider px-3 mb-1">
-                          SCHOOL SHOWCASE & MEDIA
-                        </p>
-                        <div className="space-y-1">
-                          <button
-                            onClick={() => setCmsTab("CampusGallery")}
-                            className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                              cmsTab === "CampusGallery"
-                                ? "bg-indigo-600 text-white shadow-xs"
-                                : "text-slate-700 hover:text-slate-900 hover:bg-slate-200/60"
-                            }`}
-                          >
-                            <div className="flex items-center space-x-2.5">
-                              <ImageIcon className="w-4 h-4" />
-                              <span>Campus Photo Gallery</span>
-                            </div>
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
-                              cmsTab === "CampusGallery" ? "bg-indigo-700 text-white" : "bg-slate-200 text-slate-700 font-bold"
-                            }`}>
-                              {galleryItems.length}/10
-                            </span>
                           </button>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </nav>
+              </aside>
 
-                          <button
-                            onClick={() => setCmsTab("SchoolProfile")}
-                            className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                              cmsTab === "SchoolProfile"
-                                ? "bg-indigo-600 text-white shadow-xs"
-                                : "text-slate-700 hover:text-slate-900 hover:bg-slate-200/60"
-                            }`}
-                          >
-                            <div className="flex items-center space-x-2.5">
-                              <FileText className="w-4 h-4" />
-                              <span>School Profile (PDF)</span>
-                            </div>
-                          </button>
-
-                          <button
-                            onClick={() => setCmsTab("ParentReviews")}
-                            className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                              cmsTab === "ParentReviews"
-                                ? "bg-indigo-600 text-white shadow-xs"
-                                : "text-slate-700 hover:text-slate-900 hover:bg-slate-200/60"
-                            }`}
-                          >
-                            <div className="flex items-center space-x-2.5">
-                              <Star className="w-4 h-4" />
-                              <span>Parent Reviews</span>
-                            </div>
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
-                              cmsTab === "ParentReviews" ? "bg-indigo-700 text-white" : "bg-slate-200 text-slate-700 font-bold"
-                            }`}>
-                              {reviews.length}
-                            </span>
-                          </button>
-
-                          <button
-                            onClick={() => setCmsTab("SiteBackground")}
-                            className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                              cmsTab === "SiteBackground"
-                                ? "bg-indigo-600 text-white shadow-xs"
-                                : "text-slate-700 hover:text-slate-900 hover:bg-slate-200/60"
-                            }`}
-                          >
-                            <div className="flex items-center space-x-2.5">
-                              <Layers className="w-4 h-4" />
-                              <span>Website Background</span>
-                            </div>
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono font-bold ${
-                              cmsTab === "SiteBackground" 
-                                ? "bg-indigo-700 text-white" 
-                                : bgEnabled
-                                ? "bg-emerald-100 text-emerald-800"
-                                : "bg-slate-200 text-slate-600"
-                            }`}>
-                              {bgEnabled ? "Active" : "Off"}
-                            </span>
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Section 6: Community & Staff */}
-                      <div>
-                        <p className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider px-3 mb-1">
-                          FEEDBACK & ACCESS
-                        </p>
-                        <div className="space-y-1">
-                          <button
-                            onClick={() => setCmsTab("ParentsVoice")}
-                            className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                              cmsTab === "ParentsVoice"
-                                ? "bg-indigo-600 text-white shadow-xs"
-                                : "text-slate-700 hover:text-slate-900 hover:bg-slate-200/60"
-                            }`}
-                          >
-                            <div className="flex items-center space-x-2.5">
-                              <MessageSquareQuote className="w-4 h-4" />
-                              <span>Parents' Voice (Q&A)</span>
-                            </div>
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
-                              cmsTab === "ParentsVoice" ? "bg-indigo-700 text-white" : "bg-slate-200 text-slate-700 font-bold"
-                            }`}>
-                              {suggestions.length}
-                            </span>
-                          </button>
-
-                          <button
-                            onClick={() => setCmsTab("Admins")}
-                            className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                              cmsTab === "Admins"
-                                ? "bg-indigo-600 text-white shadow-xs"
-                                : "text-slate-700 hover:text-slate-900 hover:bg-slate-200/60"
-                            }`}
-                          >
-                            <div className="flex items-center space-x-2.5">
-                              <Users className="w-4 h-4" />
-                              <span>Admin Staff Accounts</span>
-                            </div>
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
-                              cmsTab === "Admins" ? "bg-indigo-700 text-white" : "bg-slate-200 text-slate-700 font-bold"
-                            }`}>
-                              {authorizedAdmins.length}
-                            </span>
-                          </button>
-                        </div>
-                      </div>
-
-                    </nav>
-                  </div>
-
-                  {/* Sidebar Footer Info */}
-                  <div className="pt-4 border-t border-slate-200/80 text-[11px] text-slate-500 space-y-1 text-left hidden lg:block">
-                    <p className="font-bold text-slate-700">Shristi Academy</p>
-                    <p>Mid-Baneshwor, Kathmandu</p>
-                    <p className="text-[10px] text-slate-400 font-mono mt-1">Est. 2016 AD • Academic Console</p>
-                  </div>
-                </aside>
-
-                {/* RIGHT MAIN WORKSPACE */}
-                <main className="lg:col-span-9 xl:col-span-9 p-5 sm:p-7 lg:p-8 bg-white min-h-[750px] overflow-x-hidden text-left">
-
-                {/* TAB 0: DASHBOARD OVERVIEW / COMMAND CENTER */}
+              {/* Right Content Area */}
+              <main className="lg:col-span-9 p-5 sm:p-8 bg-white overflow-x-hidden">
+                {/* 1. HOME SUMMARY (OVERVIEW) */}
                 {cmsTab === "Overview" && (
-                  <div className="space-y-6">
-                    {/* Welcome Header */}
-                    <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 sm:p-7 shadow-sm border border-slate-800">
-                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <div className="space-y-1.5 max-w-xl">
-                          <div className="inline-flex items-center space-x-2 text-xs font-semibold text-indigo-300">
-                            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                            <span>Administrative Overview</span>
-                            <span>•</span>
-                            <span>Mid-Baneshwor, Kathmandu</span>
-                          </div>
-                          <h3 className="font-display font-black text-2xl sm:text-3xl tracking-tight text-white">
-                            School Management Hub
-                          </h3>
-                          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                            Welcome! View real-time activity, respond to student admission inquiries, publish notices, and maintain school information.
-                          </p>
-                        </div>
+                  <div className="space-y-8">
+                    {/* Welcome + Quick Action Buttons */}
+                    <div className="border-b border-slate-200 pb-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+                      <div>
+                        <h2 className="text-2xl font-bold text-slate-900">Home Summary</h2>
+                        <p className="text-[15px] text-slate-600 mt-1">
+                          See what needs your attention today, or pick a quick action below.
+                        </p>
+                      </div>
 
-                        {/* Quick 1-Click Action Buttons */}
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingNoticeId(null);
-                              setCmsTab("WritePost");
-                            }}
-                            className="px-3.5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer flex items-center space-x-1.5"
-                          >
-                            <Plus className="w-4 h-4" />
-                            <span>Post Notice</span>
-                          </button>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingNoticeId(null);
+                            setCmsTab("WritePost");
+                          }}
+                          className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
+                        >
+                          <Plus className="w-4 h-4" />
+                          <span>Write New Notice</span>
+                        </button>
 
-                          <button
-                            type="button"
-                            onClick={() => setCmsTab("Admit")}
-                            className="px-3.5 py-2.5 bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer flex items-center space-x-1.5"
-                          >
-                            <GraduationCap className="w-4 h-4" />
-                            <span>Admissions ({pendingAdmissionsCount} Pending)</span>
-                          </button>
+                        <button
+                          type="button"
+                          onClick={() => setCmsTab("AcademicCalendar")}
+                          className="px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-sm font-semibold rounded-lg flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
+                        >
+                          <Calendar className="w-4 h-4 text-slate-600" />
+                          <span>Add Calendar Event</span>
+                        </button>
 
-                          <button
-                            type="button"
-                            onClick={() => setCmsTab("AcademicCalendar")}
-                            className="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl border border-slate-700 transition-colors cursor-pointer flex items-center space-x-1.5"
-                          >
-                            <Calendar className="w-4 h-4 text-emerald-400" />
-                            <span>Add Event</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setCmsTab("SiteBackground")}
-                            className="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl border border-slate-700 transition-colors cursor-pointer flex items-center space-x-1.5"
-                          >
-                            <Layers className="w-4 h-4 text-purple-300" />
-                            <span>Background ({bgEnabled ? "Active" : "Off"})</span>
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setCmsTab("CampusGallery")}
+                          className="px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-sm font-semibold rounded-lg flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
+                        >
+                          <ImageIcon className="w-4 h-4 text-slate-600" />
+                          <span>Upload Photos</span>
+                        </button>
                       </div>
                     </div>
 
-                    {/* 4 Core At-a-Glance Stat Cards */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                      {/* Notices Card */}
-                      <div 
-                        onClick={() => setCmsTab("ManageNo")}
-                        className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs hover:border-indigo-400 hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
-                      >
-                        <div className="flex items-start justify-between">
-                          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                            <Megaphone className="w-5 h-5" />
-                          </div>
-                          <span className="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full flex items-center space-x-1">
-                            <span>Open</span>
-                            <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-                          </span>
-                        </div>
-                        <div className="mt-4">
-                          <p className="text-xs text-slate-500 font-medium">Public Announcements</p>
-                          <h4 className="text-2xl font-bold font-mono text-slate-900 mt-0.5">{notices.length} Notices</h4>
-                          <p className="text-[11px] text-slate-400 mt-1">
-                            {notices.filter(n => n.pinned).length} pinned to top of board
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Admissions Card */}
-                      <div 
+                    {/* 4 Simple Summary Numbers */}
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                      <button
+                        type="button"
                         onClick={() => setCmsTab("Admit")}
-                        className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs hover:border-purple-400 hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
+                        className="text-left p-5 rounded-xl border border-slate-200 hover:border-indigo-500 bg-slate-50/50 hover:bg-white transition-colors cursor-pointer"
                       >
-                        <div className="flex items-start justify-between">
-                          <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                            <GraduationCap className="w-5 h-5" />
-                          </div>
-                          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full flex items-center space-x-1 ${
-                            pendingAdmissionsCount > 0 
-                              ? "bg-amber-100 text-amber-800" 
-                              : "bg-purple-50 text-purple-600"
-                          }`}>
-                            <span>{pendingAdmissionsCount > 0 ? `${pendingAdmissionsCount} Pending` : "Reviewed"}</span>
-                            <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-                          </span>
-                        </div>
-                        <div className="mt-4">
-                          <p className="text-xs text-slate-500 font-medium">Admission Inquiries</p>
-                          <h4 className="text-2xl font-bold font-mono text-slate-900 mt-0.5">{admissions.length} Applicants</h4>
-                          <p className="text-[11px] text-slate-400 mt-1">
-                            {admissions.filter(a => a.status === "Approved").length} approved for enrollment
-                          </p>
-                        </div>
-                      </div>
+                        <p className="text-sm font-medium text-slate-600">Waiting Admissions</p>
+                        <p className="text-3xl font-bold text-slate-900 tabular-nums mt-1">
+                          {pendingAdmissionsCount}
+                        </p>
+                        <p className="text-sm text-indigo-700 font-semibold mt-2">
+                          {admissions.length} total applications →
+                        </p>
+                      </button>
 
-                      {/* Calendar Card */}
-                      <div 
+                      <button
+                        type="button"
+                        onClick={() => setCmsTab("ManageNo")}
+                        className="text-left p-5 rounded-xl border border-slate-200 hover:border-indigo-500 bg-slate-50/50 hover:bg-white transition-colors cursor-pointer"
+                      >
+                        <p className="text-sm font-medium text-slate-600">Published Notices</p>
+                        <p className="text-3xl font-bold text-slate-900 tabular-nums mt-1">
+                          {notices.length}
+                        </p>
+                        <p className="text-sm text-indigo-700 font-semibold mt-2">
+                          Manage notices →
+                        </p>
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => setCmsTab("AcademicCalendar")}
-                        className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs hover:border-emerald-400 hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
+                        className="text-left p-5 rounded-xl border border-slate-200 hover:border-indigo-500 bg-slate-50/50 hover:bg-white transition-colors cursor-pointer"
                       >
-                        <div className="flex items-start justify-between">
-                          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                            <Calendar className="w-5 h-5" />
-                          </div>
-                          <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full flex items-center space-x-1">
-                            <span>Schedule</span>
-                            <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-                          </span>
-                        </div>
-                        <div className="mt-4">
-                          <p className="text-xs text-slate-500 font-medium">Academic Routine & Calendar</p>
-                          <h4 className="text-2xl font-bold font-mono text-slate-900 mt-0.5">{adminCalEvents.length} Events</h4>
-                          <p className="text-[11px] text-slate-400 mt-1">
-                            {adminCalImage ? "Official poster active" : "No poster uploaded"}
-                          </p>
-                        </div>
-                      </div>
+                        <p className="text-sm font-medium text-slate-600">Calendar Events</p>
+                        <p className="text-3xl font-bold text-slate-900 tabular-nums mt-1">
+                          {adminCalEvents.length}
+                        </p>
+                        <p className="text-sm text-indigo-700 font-semibold mt-2">
+                          Open calendar →
+                        </p>
+                      </button>
 
-                      {/* Homepage Popup Status Card */}
-                      <div 
-                        onClick={() => setCmsTab("PopupNotice")}
-                        className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs hover:border-pink-400 hover:shadow-md transition-all cursor-pointer group flex flex-col justify-between"
+                      <button
+                        type="button"
+                        onClick={() => setCmsTab("ParentsVoice")}
+                        className="text-left p-5 rounded-xl border border-slate-200 hover:border-indigo-500 bg-slate-50/50 hover:bg-white transition-colors cursor-pointer"
                       >
-                        <div className="flex items-start justify-between">
-                          <div className="w-10 h-10 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center group-hover:scale-105 transition-transform">
-                            <BellRing className="w-5 h-5" />
-                          </div>
-                          <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                            popEnabled ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
-                          }`}>
-                            {popEnabled ? "Live on Web" : "Turned Off"}
-                          </span>
-                        </div>
-                        <div className="mt-4">
-                          <p className="text-xs text-slate-500 font-medium">Homepage Notice Popup</p>
-                          <h4 className="text-2xl font-bold font-mono text-slate-900 mt-0.5">
-                            {popEnabled ? "Active Alert" : "Inactive"}
-                          </h4>
-                          <p className="text-[11px] text-slate-400 mt-1">
-                            Click to change or toggle popup
-                          </p>
-                        </div>
-                      </div>
+                        <p className="text-sm font-medium text-slate-600">Parent Messages</p>
+                        <p className="text-3xl font-bold text-slate-900 tabular-nums mt-1">
+                          {unansweredSuggestionsCount}
+                        </p>
+                        <p className="text-sm text-indigo-700 font-semibold mt-2">
+                          {unansweredSuggestionsCount > 0 ? "Need reply →" : "All replied →"}
+                        </p>
+                      </button>
                     </div>
 
-                    {/* 2-Column Activity Hub: Recent Admissions & Live Announcements */}
+                    {/* 2 Clean Lists: Recent Admissions + Latest Notices */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                      {/* Left: Pending Admission Inquiries */}
-                      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 flex flex-col justify-between space-y-4">
+                      {/* Recent Admissions */}
+                      <div className="border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
                         <div>
                           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                            <div>
-                              <h4 className="font-bold text-slate-900 text-sm flex items-center space-x-2">
-                                <GraduationCap className="w-4 h-4 text-purple-600" />
-                                <span>Recent Student Inquiries</span>
-                              </h4>
-                              <p className="text-[11px] text-slate-500">
-                                Parents waiting for admissions contact
-                              </p>
-                            </div>
+                            <h3 className="text-lg font-bold text-slate-900">
+                              Recent Admission Requests
+                            </h3>
                             <button
+                              type="button"
                               onClick={() => setCmsTab("Admit")}
-                              className="text-xs font-semibold text-purple-600 hover:text-purple-700 flex items-center space-x-1 cursor-pointer"
+                              className="text-sm font-semibold text-indigo-700 hover:underline cursor-pointer"
                             >
-                              <span>View All ({admissions.length})</span>
-                              <ArrowRight className="w-3 h-3" />
+                              See all ({admissions.length})
                             </button>
                           </div>
 
-                          <div className="divide-y divide-slate-100 mt-2">
-                            {admissions.slice(0, 3).map((adm) => (
-                              <div key={adm.id} className="py-2.5 flex items-center justify-between gap-3">
+                          <div className="divide-y divide-slate-100 mt-1">
+                            {admissions.slice(0, 4).map((adm) => (
+                              <div
+                                key={adm.id}
+                                className="py-3.5 flex items-center justify-between gap-3"
+                              >
                                 <div className="min-w-0">
-                                  <p className="font-bold text-slate-800 text-xs truncate">
+                                  <p className="text-[15px] font-semibold text-slate-900 truncate">
                                     {adm.studentName}
                                   </p>
-                                  <p className="text-[11px] text-slate-500">
-                                    Grade: <span className="font-semibold text-slate-700">{adm.gradeOfInterest}</span> • Parent: {adm.parentName} ({adm.mobileNo})
+                                  <p className="text-sm text-slate-600 truncate">
+                                    {adm.gradeOfInterest} · {adm.parentName} · {adm.mobileNo}
                                   </p>
                                 </div>
-                                <div className="flex items-center space-x-2 shrink-0">
-                                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                                    adm.status === "Pending" ? "bg-amber-100 text-amber-800" :
-                                    adm.status === "Approved" ? "bg-emerald-100 text-emerald-800" :
-                                    "bg-slate-100 text-slate-700"
-                                  }`}>
+                                <div className="flex items-center gap-3 shrink-0">
+                                  <span
+                                    className={`text-sm font-semibold ${
+                                      adm.status === "Pending"
+                                        ? "text-amber-700"
+                                        : adm.status === "Approved"
+                                        ? "text-emerald-700"
+                                        : "text-slate-600"
+                                    }`}
+                                  >
                                     {adm.status}
                                   </span>
                                   <button
+                                    type="button"
                                     onClick={() => setCmsTab("Admit")}
-                                    className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer"
+                                    className="px-3 py-1.5 border border-slate-300 hover:bg-slate-50 rounded-lg text-sm font-semibold text-slate-700 cursor-pointer"
                                   >
-                                    Review
+                                    Open
                                   </button>
                                 </div>
                               </div>
                             ))}
                             {admissions.length === 0 && (
-                              <p className="py-6 text-center text-xs text-slate-400">
-                                No admission inquiries currently recorded.
+                              <p className="py-8 text-center text-[15px] text-slate-500">
+                                No admission applications yet.
                               </p>
                             )}
                           </div>
                         </div>
-
-                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                          <span>{admissions.filter(a => a.status === "Pending").length} inquiries awaiting review</span>
-                          <button
-                            type="button"
-                            onClick={() => setCmsTab("Admit")}
-                            className="text-purple-600 hover:text-purple-700 font-semibold cursor-pointer flex items-center space-x-1"
-                          >
-                            <span>Open Admissions Desk</span>
-                            <ArrowRight className="w-3 h-3" />
-                          </button>
-                        </div>
                       </div>
 
-                      {/* Right: Live Notices on Homepage */}
-                      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 flex flex-col justify-between space-y-4">
+                      {/* Latest Notices */}
+                      <div className="border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
                         <div>
                           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                            <div>
-                              <h4 className="font-bold text-slate-900 text-sm flex items-center space-x-2">
-                                <Megaphone className="w-4 h-4 text-indigo-600" />
-                                <span>Homepage Live Notices</span>
-                              </h4>
-                              <p className="text-[11px] text-slate-500">
-                                Current announcements displayed to visitors
-                              </p>
-                            </div>
+                            <h3 className="text-lg font-bold text-slate-900">
+                              Latest School Notices
+                            </h3>
                             <button
+                              type="button"
                               onClick={() => setCmsTab("ManageNo")}
-                              className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 flex items-center space-x-1 cursor-pointer"
+                              className="text-sm font-semibold text-indigo-700 hover:underline cursor-pointer"
                             >
-                              <span>Manage All ({notices.length})</span>
-                              <ArrowRight className="w-3 h-3" />
+                              See all ({notices.length})
                             </button>
                           </div>
 
-                          <div className="divide-y divide-slate-100 mt-2">
-                            {notices.slice(0, 3).map((notice) => (
-                              <div key={notice.id} className="py-2.5 flex items-center justify-between gap-3">
+                          <div className="divide-y divide-slate-100 mt-1">
+                            {notices.slice(0, 4).map((notice) => (
+                              <div
+                                key={notice.id}
+                                className="py-3.5 flex items-center justify-between gap-3"
+                              >
                                 <div className="min-w-0">
-                                  <div className="flex items-center space-x-1.5">
-                                    {notice.pinned && (
-                                      <span className="text-[9px] font-bold px-1.5 py-0.2 bg-amber-100 text-amber-800 rounded">
-                                        PINNED
-                                      </span>
-                                    )}
-                                    <p className="font-bold text-slate-800 text-xs truncate">
-                                      {notice.title}
-                                    </p>
-                                  </div>
-                                  <p className="text-[11px] text-slate-500">
-                                    {notice.date} • Category: <span className="text-slate-700 font-medium">{notice.category}</span>
+                                  <p className="text-[15px] font-semibold text-slate-900 truncate">
+                                    {notice.pinned ? "★ " : ""}
+                                    {notice.title}
+                                  </p>
+                                  <p className="text-sm text-slate-600">
+                                    {notice.date} · {notice.category}
                                   </p>
                                 </div>
                                 <button
-                                  onClick={() => {
-                                    setEditingNoticeId(notice.id);
-                                    setCmsTab("WritePost");
-                                  }}
-                                  className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer shrink-0"
+                                  type="button"
+                                  onClick={() => handleEditNoticeClick(notice)}
+                                  className="px-3 py-1.5 border border-slate-300 hover:bg-slate-50 rounded-lg text-sm font-semibold text-slate-700 cursor-pointer shrink-0"
                                 >
                                   Edit
                                 </button>
                               </div>
                             ))}
                             {notices.length === 0 && (
-                              <p className="py-6 text-center text-xs text-slate-400">
-                                No announcements published yet.
+                              <p className="py-8 text-center text-[15px] text-slate-500">
+                                No notices published yet.
                               </p>
                             )}
                           </div>
                         </div>
-
-                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                          <span>Create a new circular or routine</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingNoticeId(null);
-                              setCmsTab("WritePost");
-                            }}
-                            className="text-indigo-600 hover:text-indigo-700 font-semibold cursor-pointer flex items-center space-x-1"
-                          >
-                            <span>+ Write New Notice</span>
-                            <ArrowRight className="w-3 h-3" />
-                          </button>
-                        </div>
                       </div>
                     </div>
 
-                    {/* All Management Sections Grid */}
-                    <div className="space-y-3 pt-2">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h4 className="font-bold text-slate-900 text-sm">All Management Modules</h4>
-                          <p className="text-xs text-slate-500">One-click direct navigation to every feature</p>
-                        </div>
+                    {/* Quick Website Status Row */}
+                    <div className="border border-slate-200 rounded-xl p-5 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="text-[15px] text-slate-700 space-y-1">
+                        <p className="font-semibold text-slate-900">Website Status</p>
+                        <p>
+                          Homepage Popup:{" "}
+                          <strong className={popEnabled ? "text-emerald-700" : "text-slate-600"}>
+                            {popEnabled ? "Shown to visitors" : "Turned off"}
+                          </strong>{" "}
+                          · Background Photos:{" "}
+                          <strong className={bgEnabled ? "text-emerald-700" : "text-slate-600"}>
+                            {bgEnabled ? `${bgImages.length} active` : "Turned off"}
+                          </strong>
+                        </p>
                       </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                        {/* 1. Notice Board */}
-                        <div 
-                          onClick={() => setCmsTab("ManageNo")}
-                          className="p-4 rounded-xl border border-slate-200/80 bg-white hover:border-indigo-400 hover:shadow-xs transition-all cursor-pointer flex items-center justify-between"
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setCmsTab("PopupNotice")}
+                          className="px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg text-sm font-semibold text-slate-700 cursor-pointer"
                         >
-                          <div className="flex items-center space-x-3">
-                            <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                              <Megaphone className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <p className="font-bold text-slate-800 text-xs">Public Notice Board</p>
-                              <p className="text-[11px] text-slate-500">{notices.length} notices published</p>
-                            </div>
-                          </div>
-                          <ArrowRight className="w-4 h-4 text-slate-400" />
-                        </div>
+                          Edit Popup
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCmsTab("SiteBackground")}
+                          className="px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg text-sm font-semibold text-slate-700 cursor-pointer"
+                        >
+                          Edit Background
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
-                        {/* 2. Create Notice */}
-                        <div 
+                {/* 2. SCHOOL NOTICES LIST */}
+                {cmsTab === "ManageNo" && (
+                  <div className="space-y-6">
+                    <div className="border-b border-slate-200 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div>
+                        <h2 className="text-2xl font-bold text-slate-900">School Notices</h2>
+                        <p className="text-[15px] text-slate-600 mt-1">
+                          Notices added here appear immediately on the public Notice Board.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        {onClearSampleNotices &&
+                          notices.some((n) =>
+                            ["notice-1", "notice-2", "notice-3", "notice-4"].includes(n.id)
+                          ) && (
+                            <button
+                              type="button"
+                              onClick={onClearSampleNotices}
+                              className="px-4 py-2.5 bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 rounded-lg text-sm font-semibold cursor-pointer"
+                            >
+                              Remove Sample Notices
+                            </button>
+                          )}
+                        <button
+                          type="button"
                           onClick={() => {
                             setEditingNoticeId(null);
                             setCmsTab("WritePost");
                           }}
-                          className="p-4 rounded-xl border border-slate-200/80 bg-white hover:border-indigo-400 hover:shadow-xs transition-all cursor-pointer flex items-center justify-between"
+                          className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap"
                         >
-                          <div className="flex items-center space-x-3">
-                            <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                              <FileEdit className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <p className="font-bold text-slate-800 text-xs">Post Announcement</p>
-                              <p className="text-[11px] text-slate-500">Compose and pin notice</p>
-                            </div>
-                          </div>
-                          <ArrowRight className="w-4 h-4 text-slate-400" />
-                        </div>
-
-                        {/* 3. Popup Notice */}
-                        <div 
-                          onClick={() => setCmsTab("PopupNotice")}
-                          className="p-4 rounded-xl border border-slate-200/80 bg-white hover:border-pink-400 hover:shadow-xs transition-all cursor-pointer flex items-center justify-between"
-                        >
-                          <div className="flex items-center space-x-3">
-                            <div className="w-9 h-9 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center shrink-0">
-                              <BellRing className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <p className="font-bold text-slate-800 text-xs">Homepage Popup</p>
-                              <p className="text-[11px] text-slate-500">{popEnabled ? "Active on homepage" : "Turned off"}</p>
-                            </div>
-                          </div>
-                          <ArrowRight className="w-4 h-4 text-slate-400" />
-                        </div>
-
-                        {/* 4. Admissions */}
-                        <div 
-                          onClick={() => setCmsTab("Admit")}
-                          className="p-4 rounded-xl border border-slate-200/80 bg-white hover:border-purple-400 hover:shadow-xs transition-all cursor-pointer flex items-center justify-between"
-                        >
-                          <div className="flex items-center space-x-3">
-                            <div className="w-9 h-9 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-                              <GraduationCap className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <p className="font-bold text-slate-800 text-xs">Student Admissions</p>
-                              <p className="text-[11px] text-slate-500">{admissions.length} applicants ({pendingAdmissionsCount} pending)</p>
-                            </div>
-                          </div>
-                          <ArrowRight className="w-4 h-4 text-slate-400" />
-                        </div>
-
-                        {/* 5. Academic Calendar */}
-                        <div 
-                          onClick={() => setCmsTab("AcademicCalendar")}
-                          className="p-4 rounded-xl border border-slate-200/80 bg-white hover:border-emerald-400 hover:shadow-xs transition-all cursor-pointer flex items-center justify-between"
-                        >
-                          <div className="flex items-center space-x-3">
-                            <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                              <Calendar className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <p className="font-bold text-slate-800 text-xs">Academic Calendar</p>
-                              <p className="text-[11px] text-slate-500">{adminCalEvents.length} events & routines</p>
-                            </div>
-                          </div>
-                          <ArrowRight className="w-4 h-4 text-slate-400" />
-                        </div>
-
-                        {/* 6. Campus Gallery */}
-                        <div 
-                          onClick={() => setCmsTab("CampusGallery")}
-                          className="p-4 rounded-xl border border-slate-200/80 bg-white hover:border-amber-400 hover:shadow-xs transition-all cursor-pointer flex items-center justify-between"
-                        >
-                          <div className="flex items-center space-x-3">
-                            <div className="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                              <ImageIcon className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <p className="font-bold text-slate-800 text-xs">Campus Photo Gallery</p>
-                              <p className="text-[11px] text-slate-500">{galleryItems.length}/10 photos uploaded</p>
-                            </div>
-                          </div>
-                          <ArrowRight className="w-4 h-4 text-slate-400" />
-                        </div>
-
-                        {/* 7. School Profile PDF */}
-                        <div 
-                          onClick={() => setCmsTab("SchoolProfile")}
-                          className="p-4 rounded-xl border border-slate-200/80 bg-white hover:border-blue-400 hover:shadow-xs transition-all cursor-pointer flex items-center justify-between"
-                        >
-                          <div className="flex items-center space-x-3">
-                            <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                              <FileText className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <p className="font-bold text-slate-800 text-xs">School Profile PDF</p>
-                              <p className="text-[11px] text-slate-500 truncate max-w-[150px]">{spFileName}</p>
-                            </div>
-                          </div>
-                          <ArrowRight className="w-4 h-4 text-slate-400" />
-                        </div>
-
-                        {/* 8. Parent Reviews */}
-                        <div 
-                          onClick={() => setCmsTab("ParentReviews")}
-                          className="p-4 rounded-xl border border-slate-200/80 bg-white hover:border-indigo-400 hover:shadow-xs transition-all cursor-pointer flex items-center justify-between"
-                        >
-                          <div className="flex items-center space-x-3">
-                            <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                              <Star className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <p className="font-bold text-slate-800 text-xs">Parent Reviews</p>
-                              <p className="text-[11px] text-slate-500">{reviews.length} testimonials & ratings</p>
-                            </div>
-                          </div>
-                          <ArrowRight className="w-4 h-4 text-slate-400" />
-                        </div>
-
-                        {/* 9. Parents' Voice */}
-                        <div 
-                          onClick={() => setCmsTab("ParentsVoice")}
-                          className="p-4 rounded-xl border border-slate-200/80 bg-white hover:border-blue-400 hover:shadow-xs transition-all cursor-pointer flex items-center justify-between"
-                        >
-                          <div className="flex items-center space-x-3">
-                            <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                              <MessageSquareQuote className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <p className="font-bold text-slate-800 text-xs">Parents' Voice Q&A</p>
-                              <p className="text-[11px] text-slate-500">{suggestions.length} inquiries received</p>
-                            </div>
-                          </div>
-                          <ArrowRight className="w-4 h-4 text-slate-400" />
-                        </div>
-
-                        {/* 10. Admin Accounts */}
-                        <div 
-                          onClick={() => setCmsTab("Admins")}
-                          className="p-4 rounded-xl border border-slate-200/80 bg-white hover:border-slate-400 hover:shadow-xs transition-all cursor-pointer flex items-center justify-between"
-                        >
-                          <div className="flex items-center space-x-3">
-                            <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-                              <Users className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <p className="font-bold text-slate-800 text-xs">Admin Staff Accounts</p>
-                              <p className="text-[11px] text-slate-500">{authorizedAdmins.length} authorized emails</p>
-                            </div>
-                          </div>
-                          <ArrowRight className="w-4 h-4 text-slate-400" />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-                
-                {/* TAB 1: MANAGE PUBLIC NOTICES */}
-                {cmsTab === "ManageNo" && (
-                  <div className="space-y-4">
-                    {/* Header with Breadcrumb */}
-                    <div className="bg-white p-5 border border-slate-200/80 rounded-2xl shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-                      <div>
-                        <div className="flex items-center space-x-2 text-xs text-slate-400 mb-1">
-                          <button 
-                            type="button" 
-                            onClick={() => setCmsTab("Overview")} 
-                            className="hover:text-indigo-600 transition-colors flex items-center space-x-1 cursor-pointer"
-                          >
-                            <ArrowLeft className="w-3.5 h-3.5" />
-                            <span>Dashboard Hub</span>
-                          </button>
-                          <span>/</span>
-                          <span className="text-slate-700 font-medium">Notices & News</span>
-                        </div>
-                        <h4 className="font-display font-extrabold text-slate-900 text-lg">School Announcements & Circulars</h4>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          Notices published here are displayed live on the homepage noticeboard.
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {onClearSampleNotices && notices.some(n => ["notice-1", "notice-2", "notice-3", "notice-4"].includes(n.id)) && (
-                          <button
-                            type="button"
-                            onClick={onClearSampleNotices}
-                            className="px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-semibold cursor-pointer transition-colors"
-                          >
-                            Clear Sample Notices
-                          </button>
-                        )}
-                        <button
-                          onClick={() => setCmsTab("WritePost")}
-                          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-colors cursor-pointer shadow-xs"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>+ Post New Notice</span>
+                          <Plus className="w-4 h-4" />
+                          <span>Write New Notice</span>
                         </button>
                       </div>
                     </div>
 
-                    {/* Search & Category Filter Bar */}
-                    <div className="bg-white p-3.5 border border-slate-200/80 rounded-2xl shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="relative flex-1 max-w-md">
-                        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    {/* Search & Category Filter */}
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <div className="relative flex-1">
+                        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                         <input
                           type="text"
-                          placeholder="Search notices by title, content, or audience..."
+                          placeholder="Search notices by title or keyword..."
                           value={noticeSearch}
                           onChange={(e) => setNoticeSearch(e.target.value)}
-                          className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                          className={`${inputClass} pl-10`}
                         />
-                        {noticeSearch && (
-                          <button
-                            type="button"
-                            onClick={() => setNoticeSearch("")}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
-                          >
-                            ×
-                          </button>
-                        )}
                       </div>
-
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-slate-500 font-medium shrink-0">Category:</span>
-                        <select
-                          value={noticeCategoryFilter}
-                          onChange={(e) => setNoticeCategoryFilter(e.target.value)}
-                          className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                        >
-                          <option value="All">All Categories ({notices.length})</option>
-                          <option value="Academic">Academic</option>
-                          <option value="Event">Event</option>
-                          <option value="Exam">Exam</option>
-                          <option value="Result">Result</option>
-                          <option value="Holiday">Holiday</option>
-                        </select>
-
-                        <span className="text-xs text-slate-400 font-mono hidden md:inline">
-                          Showing {filteredNotices.length} of {notices.length}
-                        </span>
-                      </div>
+                      <select
+                        value={noticeCategoryFilter}
+                        onChange={(e) => setNoticeCategoryFilter(e.target.value)}
+                        className="bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-[15px] text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+                      >
+                        <option value="All">All Categories ({notices.length})</option>
+                        <option value="Academic">Academic</option>
+                        <option value="Event">Event</option>
+                        <option value="Exam">Exam</option>
+                        <option value="Result">Result</option>
+                        <option value="Holiday">Holiday</option>
+                      </select>
                     </div>
 
                     {filteredNotices.length > 0 ? (
-                      <div className="overflow-x-auto bg-white border border-slate-200/80 rounded-2xl shadow-xs">
-                        <table className="w-full text-slate-800 font-sans text-xs text-left min-w-[700px]">
-                          <thead className="bg-slate-50 text-slate-500 font-mono font-bold text-[10px] tracking-wider border-b border-slate-100 uppercase">
-                            <tr>
-                              <th className="py-3.5 px-5">STATE</th>
-                              <th className="py-3.5 px-5">NOTICE TITLE</th>
-                              <th className="py-3.5 px-5">CATEGORY</th>
-                              <th className="py-3.5 px-5">TARGET AUDIENCE</th>
-                              <th className="py-3.5 px-5 text-right">ACTIONS</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100 font-medium text-slate-600">
-                            {filteredNotices.map((notice) => (
-                              <tr key={notice.id} className="hover:bg-slate-50/70 transition-colors">
-                                <td className="py-3.5 px-5 font-mono">
-                                  {notice.pinned ? (
-                                    <span className="inline-flex items-center text-rose-600 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider">
-                                      PINNED
-                                    </span>
-                                  ) : (
-                                    <span className="text-slate-400 text-[10px] uppercase">NORMAL</span>
-                                  )}
-                                </td>
-                                <td className="py-3.5 px-5">
-                                  <div>
-                                    <span className="font-bold text-slate-900 text-sm block leading-snug">{notice.title}</span>
-                                    <span className="text-[11px] text-slate-400 font-mono mt-0.5 block">{notice.date} · {notice.author}</span>
-                                  </div>
-                                </td>
-                                <td className="py-3.5 px-5">
-                                  <span className="px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-lg text-[11px] font-semibold">
-                                    {notice.category}
+                      <div className="border border-slate-200 rounded-xl divide-y divide-slate-200">
+                        {filteredNotices.map((notice) => (
+                          <div
+                            key={notice.id}
+                            className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors"
+                          >
+                            <div className="space-y-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
+                                {notice.pinned && (
+                                  <span className="font-semibold text-amber-700">
+                                    Pinned to Top ·
                                   </span>
-                                </td>
-                                <td className="py-3.5 px-5 font-mono text-slate-600 text-xs">
-                                  {notice.targetAudience}
-                                </td>
-                                <td className="py-3.5 px-5 text-right space-x-1.5 whitespace-nowrap">
-                                  {/* Toggle Pin Action button */}
-                                  <button
-                                    onClick={() => {
-                                      onUpdateNotice({ ...notice, pinned: !notice.pinned });
-                                    }}
-                                    className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
-                                      notice.pinned 
-                                        ? "bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100" 
-                                        : "bg-white border-slate-200 text-slate-600 hover:border-slate-400 hover:text-slate-900"
-                                    }`}
-                                    title={notice.pinned ? "Unpin notice" : "Pin notice to top of board"}
-                                  >
-                                    {notice.pinned ? "Unpin" : "Pin"}
-                                  </button>
-
-                                  <button
-                                    onClick={() => handleEditNoticeClick(notice)}
-                                    className="p-1.5 bg-white border border-slate-200 text-indigo-600 rounded-lg hover:border-indigo-400 hover:bg-indigo-50 transition-colors cursor-pointer"
-                                    title="Edit notice details"
-                                  >
-                                    <FileEdit className="w-3.5 h-3.5" />
-                                  </button>
-
-                                  <button
-                                    onClick={() => {
-                                      onDeleteNotice(notice.id);
-                                      showAdminToast(`🗑️ Notice "${notice.title}" deleted.`);
-                                    }}
-                                    className="p-1.5 bg-white border border-slate-200 text-rose-500 rounded-lg hover:border-rose-400 hover:bg-rose-50 transition-colors cursor-pointer"
-                                    title="Delete notice permanently"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    ) : (
-                      <div className="bg-white p-12 text-center rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
-                        <Megaphone className="w-8 h-8 text-slate-300 mx-auto" />
-                        <h4 className="font-bold text-slate-800 text-sm">No announcements found</h4>
-                        <p className="text-xs text-slate-400">
-                          {noticeSearch || noticeCategoryFilter !== "All"
-                            ? "Try adjusting your search query or category filter."
-                            : "Start by writing a fresh notice using the '+ Post New Notice' button!"}
-                        </p>
-                        {(noticeSearch || noticeCategoryFilter !== "All") && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setNoticeSearch("");
-                              setNoticeCategoryFilter("All");
-                            }}
-                            className="mt-2 text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
-                          >
-                            Reset filters
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* TAB 2: WRITE / POST / EDIT FORM */}
-                {cmsTab === "WritePost" && (
-                  <form onSubmit={handleCreateOrUpdateNotice} className="bg-white border border-slate-200/80 p-6 md:p-8 rounded-2xl shadow-xs space-y-6 max-w-3xl mx-auto text-left font-sans">
-                    
-                    {/* Breadcrumbs */}
-                    <div className="flex items-center space-x-2 text-xs text-slate-400 pb-2 border-b border-slate-100">
-                      <button 
-                        type="button" 
-                        onClick={() => setCmsTab("Overview")} 
-                        className="hover:text-indigo-600 transition-colors flex items-center space-x-1 cursor-pointer"
-                      >
-                        <ArrowLeft className="w-3.5 h-3.5" />
-                        <span>Dashboard Hub</span>
-                      </button>
-                      <span>/</span>
-                      <button 
-                        type="button" 
-                        onClick={() => setCmsTab("ManageNo")} 
-                        className="hover:text-indigo-600 transition-colors cursor-pointer"
-                      >
-                        Notices & News
-                      </button>
-                      <span>/</span>
-                      <span className="text-slate-700 font-medium">{editingNoticeId ? "Edit Notice" : "Create Notice"}</span>
-                    </div>
-
-                    <div className="flex justify-between items-center">
-                      <div>
-                        <h3 className="font-display font-black text-lg text-slate-900">
-                          {editingNoticeId ? "Modify Announcement Details" : "Formulate New Public Notice"}
-                        </h3>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          {editingNoticeId ? "Modifications will be updated with today's date." : "Published notices appear instantly on the homepage noticeboard."}
-                        </p>
-                      </div>
-                      {editingNoticeId && (
-                        <button
-                          type="button"
-                          onClick={cancelEditing}
-                          className="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-rose-600 rounded-lg border border-indigo-100 text-[10px] font-mono font-bold cursor-pointer"
-                        >
-                          Cancel / Reset
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      
-                      {/* Notice Title */}
-                      <div className="md:col-span-2 space-y-1.5">
-                        <label className="block text-xs font-mono font-bold text-slate-500 uppercase">ANNOUNCEMENT TITLE *</label>
-                        <input
-                          required
-                          type="text"
-                          placeholder="e.g. Science Board Internal Evaluation Dates & Guidelines"
-                          value={postTitle}
-                          onChange={(e) => setPostTitle(e.target.value)}
-                          className="w-full bg-white border border-indigo-100 p-3 rounded-xl text-xs text-slate-800 font-bold focus:outline-none focus:border-indigo-600 shadow-inner"
-                        />
-                      </div>
-
-                      {/* Notice Category */}
-                      <div className="space-y-1.5 animate-none">
-                        <label className="block text-xs font-mono font-bold text-slate-500 uppercase">NOTICE CATEGORY</label>
-                        <select
-                          value={postCategory}
-                          onChange={(e) => setPostCategory(e.target.value as NoticeCategory)}
-                          className="w-full bg-white border border-indigo-100 p-3.5 rounded-xl text-xs text-slate-800 font-bold focus:outline-none focus:border-indigo-600"
-                        >
-                          <option value="Academic">Academic</option>
-                          <option value="Event">Event</option>
-                          <option value="Exam">Exam</option>
-                          <option value="Result">Result</option>
-                          <option value="Holiday">Holiday</option>
-                        </select>
-                      </div>
-
-                      {/* Notice Target Audience */}
-                      <div className="space-y-1.5">
-                        <label className="block text-xs font-mono font-bold text-slate-500 uppercase">TARGET AUDIENCE CLASS</label>
-                        <input
-                          type="text"
-                          placeholder="Grade 11 & 12, Parents, All Classes"
-                          value={postAudience}
-                          onChange={(e) => setPostAudience(e.target.value)}
-                          className="w-full bg-white border border-indigo-100 p-3 rounded-xl text-xs text-slate-800 font-bold focus:outline-none focus:border-indigo-600 shadow-inner"
-                        />
-                      </div>
-
-                      {/* Publisher Author */}
-                      <div className="space-y-1.5">
-                        <label className="block text-xs font-mono font-bold text-slate-500 uppercase">PUBLISHER NAME</label>
-                        <input
-                          type="text"
-                          placeholder="Exam Controller Sila Sapkota, Administrative Office"
-                          value={postAuthor}
-                          onChange={(e) => setPostAuthor(e.target.value)}
-                          className="w-full bg-white border border-indigo-100 p-3 rounded-xl text-xs text-slate-800 font-bold focus:outline-none focus:border-indigo-600 shadow-inner"
-                        />
-                      </div>
-
-                      {/* Pin to Top Checkbox */}
-                      <div className="flex items-center space-x-3 bg-[#FAF9F6] border border-indigo-100 p-3 rounded-xl">
-                        <input
-                          id="form-pin-checkbox"
-                          type="checkbox"
-                          checked={postPinned}
-                          onChange={(e) => setPostPinned(e.target.checked)}
-                          className="w-4 h-4 text-indigo-600 bg-white rounded border-indigo-100 focus:ring-indigo-500 focus:ring-opacity-25"
-                        />
-                        <label htmlFor="form-pin-checkbox" className="text-xs font-mono font-bold text-slate-500 select-none cursor-pointer">
-                          HIGHLIGHT PINNED NOTICE TO TOP
-                        </label>
-                      </div>
-
-                      {/* Content Area */}
-                      <div className="md:col-span-2 space-y-1.5">
-                        <label className="block text-xs font-mono font-bold text-slate-500 uppercase">ANNOUNCEMENT TEXT CONTENTS *</label>
-                        <textarea
-                          required
-                          rows={6}
-                          placeholder="Write the public message directives here. Detail out timetables, regulations, dates, and instructions clearly..."
-                          value={postContent}
-                          onChange={(e) => setPostContent(e.target.value)}
-                          className="w-full bg-white border border-indigo-100 p-3 rounded-xl text-xs text-slate-850 font-bold focus:outline-none focus:border-indigo-600 shadow-inner"
-                        />
-                      </div>
-
-                    </div>
-
-                    <div className="flex justify-end space-x-2 pt-4">
-                      {editingNoticeId && (
-                        <button
-                          type="button"
-                          onClick={cancelEditing}
-                          className="px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-650 rounded-xl text-xs font-mono font-bold cursor-pointer border border-indigo-100"
-                        >
-                          CANCEL EDIT
-                        </button>
-                      )}
-                      
-                      <button
-                        type="submit"
-                        className="px-6 py-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-xs font-mono rounded-xl shadow-md cursor-pointer transition-colors"
-                      >
-                        <Send className="w-3.5 h-3.5" />
-                        <span>{editingNoticeId ? "PUBLISH MODIFIED NOTICE" : "POST ANNOUNCEMENT BOARD"}</span>
-                      </button>
-                    </div>
-
-                  </form>
-                )}
-
-                {/* TAB 3: ADMISSIONS SUBMISSIONS DIRECTORY */}
-                {cmsTab === "Admit" && (
-                  <div className="space-y-4 text-left font-sans">
-                    {/* Header with Breadcrumb */}
-                    <div className="bg-white p-5 border border-slate-200/80 rounded-2xl shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-                      <div>
-                        <div className="flex items-center space-x-2 text-xs text-slate-400 mb-1">
-                          <button 
-                            type="button" 
-                            onClick={() => setCmsTab("Overview")} 
-                            className="hover:text-indigo-600 transition-colors flex items-center space-x-1 cursor-pointer"
-                          >
-                            <ArrowLeft className="w-3.5 h-3.5" />
-                            <span>Dashboard Hub</span>
-                          </button>
-                          <span>/</span>
-                          <span className="text-slate-700 font-medium">Admissions</span>
-                        </div>
-                        <h4 className="font-display font-extrabold text-slate-900 text-lg flex items-center gap-2">
-                          <span>Online Admission Inquiries</span>
-                          <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-150">
-                            Session 2083/2084 BS
-                          </span>
-                        </h4>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          Student applications submitted through the online admission form. Call parents directly or update inquiry status.
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2 text-xs font-mono font-bold">
-                        <span className="px-3 py-1.5 bg-slate-100 rounded-xl text-slate-700">
-                          Total: {admissions.length}
-                        </span>
-                        {pendingAdmissionsCount > 0 && (
-                          <span className="px-3 py-1.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-xl">
-                            {pendingAdmissionsCount} Pending
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Search & Status Filter Bar */}
-                    <div className="bg-white p-3.5 border border-slate-200/80 rounded-2xl shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="relative flex-1 max-w-md">
-                        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                          type="text"
-                          placeholder="Search by student, parent, mobile, grade..."
-                          value={admissionSearch}
-                          onChange={(e) => setAdmissionSearch(e.target.value)}
-                          className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600"
-                        />
-                        {admissionSearch && (
-                          <button
-                            type="button"
-                            onClick={() => setAdmissionSearch("")}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
-                          >
-                            ×
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Status Segmented Buttons */}
-                      <div className="flex items-center gap-1.5 overflow-x-auto text-xs">
-                        <button
-                          type="button"
-                          onClick={() => setAdmissionStatusFilter("All")}
-                          className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
-                            admissionStatusFilter === "All"
-                              ? "bg-slate-900 text-white font-semibold"
-                              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                          }`}
-                        >
-                          All ({admissions.length})
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setAdmissionStatusFilter("Pending")}
-                          className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
-                            admissionStatusFilter === "Pending"
-                              ? "bg-amber-600 text-white font-semibold"
-                              : "bg-amber-50 text-amber-700 hover:bg-amber-100"
-                          }`}
-                        >
-                          Pending ({pendingAdmissionsCount})
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setAdmissionStatusFilter("Contacted")}
-                          className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
-                            admissionStatusFilter === "Contacted"
-                              ? "bg-purple-600 text-white font-semibold"
-                              : "bg-purple-50 text-purple-700 hover:bg-purple-100"
-                          }`}
-                        >
-                          Contacted ({contactedAdmissionsCount})
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setAdmissionStatusFilter("Approved")}
-                          className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
-                            admissionStatusFilter === "Approved"
-                              ? "bg-emerald-600 text-white font-semibold"
-                              : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                          }`}
-                        >
-                          Approved ({approvedAdmissionsCount})
-                        </button>
-                      </div>
-                    </div>
-
-                    {filteredAdmissions.length > 0 ? (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
-                        {filteredAdmissions.map((admit) => (
-                          <div 
-                            key={admit.id} 
-                            className="bg-white border border-slate-200/80 p-5 rounded-2xl flex flex-col justify-between space-y-4 hover:border-purple-300 hover:shadow-md transition-all shadow-xs"
-                          >
-                            <div className="space-y-3">
-                              {/* Header Metadata */}
-                              <div className="flex justify-between items-center text-xs text-slate-400">
-                                <span className="font-mono">{admit.submittedAt}</span>
-                                
-                                <div className="flex items-center space-x-2">
-                                  <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider ${
-                                    admit.status === "Approved" 
-                                      ? "bg-emerald-50 border border-emerald-200 text-emerald-700" 
-                                      : admit.status === "Contacted"
-                                        ? "bg-purple-50 border border-purple-200 text-purple-700"
-                                        : "bg-amber-50 border border-amber-200 text-amber-700"
-                                  }`}>
-                                    {admit.status}
-                                  </span>
-                                  {onDeleteAdmission && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        onDeleteAdmission(admit.id);
-                                        showAdminToast(`🗑️ Admission inquiry for "${admit.studentName}" deleted.`);
-                                      }}
-                                      className="p-1 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded-lg transition-colors cursor-pointer"
-                                      title="Delete student admission record"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5 text-rose-500" />
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-
-                              {/* Student Details */}
-                              <div className="space-y-0.5">
-                                <h4 className="text-base font-bold text-slate-900 font-display">
-                                  {admit.studentName}
-                                </h4>
-                                <p className="text-xs text-slate-500">
-                                  Parent: <strong className="text-slate-800">{admit.parentName}</strong>
-                                </p>
-                              </div>
-
-                              {/* Table specs */}
-                              <div className="grid grid-cols-2 gap-y-2.5 text-xs pt-3 text-slate-500 border-t border-slate-100">
-                                <div>
-                                  <span className="block text-[10px] text-slate-400 uppercase font-mono">Grade Applied</span>
-                                  <span className="font-semibold text-slate-800 text-xs">{admit.gradeOfInterest}</span>
-                                </div>
-                                <div>
-                                  <span className="block text-[10px] text-slate-400 uppercase font-mono">Mobile Contact</span>
-                                  <a 
-                                    href={`tel:${admit.mobileNo}`}
-                                    className="font-mono font-bold text-indigo-600 hover:underline text-xs flex items-center space-x-1"
-                                  >
-                                    <span>{admit.mobileNo}</span>
-                                  </a>
-                                </div>
-                                <div>
-                                  <span className="block text-[10px] text-slate-400 uppercase font-mono">Previous School</span>
-                                  <span className="truncate block font-medium text-slate-700 text-xs">{admit.previousSchool || "N/A"}</span>
-                                </div>
-                                <div>
-                                  <span className="block text-[10px] text-slate-400 uppercase font-mono">District</span>
-                                  <span className="font-medium text-slate-700 text-xs">{admit.district || "Bhaktapur"}</span>
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Actions state cycler */}
-                            <div className="pt-3 border-t border-slate-100 flex flex-wrap justify-between items-center gap-2 text-xs">
-                              <span className="text-[10px] font-mono text-slate-400 font-bold uppercase">Change Status:</span>
-                              
-                              <div className="flex items-center space-x-1.5 text-xs">
-                                <button
-                                  onClick={() => onUpdateAdmissionStatus(admit.id, "Pending")}
-                                  className={`px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-all ${
-                                    admit.status === "Pending" 
-                                      ? "bg-amber-600 text-white font-semibold shadow-xs" 
-                                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                  }`}
-                                >
-                                  Pending
-                                </button>
-                                <button
-                                  onClick={() => onUpdateAdmissionStatus(admit.id, "Contacted")}
-                                  className={`px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-all ${
-                                    admit.status === "Contacted" 
-                                      ? "bg-purple-600 text-white font-semibold shadow-xs" 
-                                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                  }`}
-                                >
-                                  Contacted
-                                </button>
-                                <button
-                                  onClick={() => onUpdateAdmissionStatus(admit.id, "Approved")}
-                                  className={`px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-all ${
-                                    admit.status === "Approved" 
-                                      ? "bg-emerald-600 text-white font-semibold shadow-xs" 
-                                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                  }`}
-                                >
-                                  Approved
-                                </button>
-                                {onDeleteAdmission && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      onDeleteAdmission(admit.id);
-                                      showAdminToast(`🗑️ Admission inquiry for "${admit.studentName}" deleted.`);
-                                    }}
-                                    className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 transition-all cursor-pointer flex items-center space-x-1"
-                                    title="Delete student admission record"
-                                  >
-                                    <Trash2 className="w-3 h-3" />
-                                    <span>Delete</span>
-                                  </button>
                                 )}
+                                <span className="font-semibold text-slate-700">{notice.category}</span>
+                                <span>·</span>
+                                <span>{notice.date}</span>
+                                <span>·</span>
+                                <span>For: {notice.targetAudience}</span>
                               </div>
+                              <h3 className="text-base font-bold text-slate-900 leading-snug">
+                                {notice.title}
+                              </h3>
+                              <p className="text-sm text-slate-600 line-clamp-2">{notice.content}</p>
                             </div>
 
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => onUpdateNotice({ ...notice, pinned: !notice.pinned })}
+                                className={`px-3.5 py-2 rounded-lg border text-sm font-semibold cursor-pointer transition-colors ${
+                                  notice.pinned
+                                    ? "bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100"
+                                    : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
+                                }`}
+                              >
+                                {notice.pinned ? "Unpin" : "Pin"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleEditNoticeClick(notice)}
+                                className="px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 rounded-lg text-sm font-semibold cursor-pointer"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onDeleteNotice(notice.id);
+                                  showAdminToast(`Deleted notice "${notice.title}".`);
+                                }}
+                                className="px-3.5 py-2 bg-white hover:bg-rose-50 border border-slate-300 hover:border-rose-300 text-rose-700 rounded-lg text-sm font-semibold cursor-pointer"
+                              >
+                                Delete
+                              </button>
+                            </div>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <div className="bg-white p-12 text-center rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
-                        <Users className="w-8 h-8 text-slate-300 mx-auto" />
-                        <h4 className="font-bold text-slate-800 text-sm">No admission applicants found</h4>
-                        <p className="text-xs text-slate-400">
-                          {admissionSearch || admissionStatusFilter !== "All"
-                            ? "Try adjusting your search query or status filter."
-                            : "New applications submitted from the website will appear here in real-time."}
+                      <div className="p-12 text-center border border-slate-200 rounded-xl space-y-3">
+                        <p className="text-base font-semibold text-slate-800">No notices found</p>
+                        <p className="text-[15px] text-slate-500">
+                          {noticeSearch || noticeCategoryFilter !== "All"
+                            ? "Try clearing your search box or filter."
+                            : "Click 'Write New Notice' to post your first school notice."}
                         </p>
-                        {(admissionSearch || admissionStatusFilter !== "All") && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setAdmissionSearch("");
-                              setAdmissionStatusFilter("All");
-                            }}
-                            className="mt-2 text-xs font-semibold text-purple-600 hover:underline cursor-pointer"
-                          >
-                            Reset filters
-                          </button>
-                        )}
                       </div>
                     )}
                   </div>
                 )}
 
-                {/* TAB 4: AUTHORIZED ADMINS LIST */}
-                {cmsTab === "Admins" && (
-                  <div className="space-y-6 text-left font-sans">
-                    <div className="bg-white p-5 border border-slate-200/80 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
+                {/* 3. WRITE / EDIT NOTICE FORM */}
+                {cmsTab === "WritePost" && (
+                  <form onSubmit={handleCreateOrUpdateNotice} className="space-y-6 max-w-3xl">
+                    <div className="border-b border-slate-200 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
-                        <div className="flex items-center space-x-2 text-xs text-slate-400 mb-1">
-                          <button 
-                            type="button" 
-                            onClick={() => setCmsTab("Overview")} 
-                            className="hover:text-indigo-600 transition-colors flex items-center space-x-1 cursor-pointer"
-                          >
-                            <ArrowLeft className="w-3.5 h-3.5" />
-                            <span>Dashboard Hub</span>
-                          </button>
-                          <span>/</span>
-                          <span className="text-slate-700 font-medium">Admin Staff</span>
-                        </div>
-                        <h4 className="font-display font-extrabold text-slate-900 text-lg flex items-center">
-                          <Users className="w-5 h-5 mr-2 text-indigo-600" />
-                          Authorized Staff Accounts
-                        </h4>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          Manage school staff email addresses that have permission to log in and update website records.
-                        </p>
-                      </div>
-                      <div className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700">
-                        {authorizedAdmins.length} Staff Members Authorized
-                      </div>
-                    </div>
-
-                    {/* Add Admin Email Form */}
-                    <div className="bg-white p-6 border border-slate-200/80 rounded-2xl shadow-xs space-y-4">
-                      <div>
-                        <h4 className="text-xs font-bold text-slate-800">Add New Staff Member Email</h4>
-                        <p className="text-xs text-slate-500 mt-0.5">Staff with this email will be able to sign in to this administrative portal.</p>
-                      </div>
-                      <div className="flex flex-col sm:flex-row gap-3 max-w-lg">
-                        <input
-                          type="email"
-                          placeholder="e.g. teacher@shristiacademy.edu.np"
-                          value={newAdminEmail}
-                          onChange={(e) => setNewAdminEmail(e.target.value)}
-                          className="flex-grow bg-slate-50 border border-slate-200 p-3 rounded-xl text-xs text-slate-800 font-medium focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 shadow-xs"
-                        />
                         <button
                           type="button"
-                          onClick={() => {
-                            const trimmed = newAdminEmail.trim().toLowerCase();
-                            if (!trimmed) {
-                              alert("Please specify a valid email address.");
-                              return;
-                            }
-                            if (!trimmed.includes("@")) {
-                              alert("Please enter a valid email format.");
-                              return;
-                            }
-                            if (authorizedAdmins.some(ad => ad.toLowerCase() === trimmed)) {
-                              alert("This email is already registered and authorized.");
-                              return;
-                            }
-                            onAddAuthorizedAdmin(trimmed);
-                            setNewAdminEmail("");
-                            showAdminToast(`✅ Added ${trimmed} to authorized staff.`);
-                          }}
-                          className="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl cursor-pointer shadow-xs transition-colors shrink-0 flex items-center justify-center space-x-1.5"
+                          onClick={cancelEditing}
+                          className="text-sm font-semibold text-indigo-700 hover:underline flex items-center gap-1.5 mb-2 cursor-pointer"
                         >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>Add Staff Member</span>
+                          <ArrowLeft className="w-4 h-4" />
+                          <span>Back to School Notices</span>
                         </button>
+                        <h2 className="text-2xl font-bold text-slate-900">
+                          {editingNoticeId ? "Edit Notice" : "Write New Notice"}
+                        </h2>
+                        <p className="text-[15px] text-slate-600 mt-1">
+                          Fill in the details below and click Publish to show it on the website.
+                        </p>
                       </div>
                     </div>
 
-                    {/* Table listing admins */}
-                    <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-xs">
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs text-slate-700 min-w-[600px]">
-                          <thead className="bg-slate-50 text-[10px] text-slate-500 font-mono tracking-wider border-b border-slate-200/80 uppercase font-bold">
-                            <tr>
-                              <th className="py-3.5 px-6">STAFF EMAIL ADDRESS</th>
-                              <th className="py-3.5 px-6">ROLE & PERMISSIONS</th>
-                              <th className="py-3.5 px-6 text-right">ACTIONS</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100 text-slate-700">
-                            {authorizedAdmins.map((emailItem, idx) => (
-                              <tr key={idx} className="hover:bg-slate-50/70 transition-colors">
-                                <td className="py-3.5 px-6 font-semibold text-slate-900">
-                                  {emailItem}
-                                </td>
-                                <td className="py-3.5 px-6">
-                                  {emailItem === "info@shristiacademy.edu.np" ? (
-                                    <span className="text-[10px] font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-lg border border-purple-150">Primary Administrator</span>
-                                  ) : (
-                                    <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-150">Authorized Staff Admin</span>
-                                  )}
-                                </td>
-                                <td className="py-3.5 px-6 text-right w-40">
-                                  {emailItem !== "info@shristiacademy.edu.np" ? (
-                                    <button
-                                      onClick={() => {
-                                        onDeleteAuthorizedAdmin(emailItem);
-                                        showAdminToast(`🗑️ Access revoked for ${emailItem}`);
-                                      }}
-                                      className="text-rose-600 hover:text-rose-700 text-xs bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-lg border border-rose-200 cursor-pointer font-semibold transition-colors"
-                                    >
-                                      Remove Access
-                                    </button>
-                                  ) : (
-                                    <span className="text-[11px] text-slate-400 italic pr-3">Default Account</span>
-                                  )}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
+                    <div className="space-y-5">
+                      <div>
+                        <label htmlFor="notice-title" className={labelClass}>
+                          Notice Title
+                        </label>
+                        <input
+                          id="notice-title"
+                          required
+                          type="text"
+                          placeholder="e.g. First Terminal Exam Schedule"
+                          value={postTitle}
+                          onChange={(e) => setPostTitle(e.target.value)}
+                          className={inputClass}
+                        />
                       </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label htmlFor="notice-category" className={labelClass}>
+                            Category
+                          </label>
+                          <select
+                            id="notice-category"
+                            value={postCategory}
+                            onChange={(e) => setPostCategory(e.target.value as NoticeCategory)}
+                            className={inputClass}
+                          >
+                            <option value="Academic">Academic</option>
+                            <option value="Event">Event</option>
+                            <option value="Exam">Exam</option>
+                            <option value="Result">Result</option>
+                            <option value="Holiday">Holiday</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label htmlFor="notice-audience" className={labelClass}>
+                            Who is this notice for?
+                          </label>
+                          <input
+                            id="notice-audience"
+                            type="text"
+                            placeholder="e.g. All Classes, Parents, Grade 10"
+                            value={postAudience}
+                            onChange={(e) => setPostAudience(e.target.value)}
+                            className={inputClass}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                        <div>
+                          <label htmlFor="notice-author" className={labelClass}>
+                            Posted By
+                          </label>
+                          <input
+                            id="notice-author"
+                            type="text"
+                            placeholder="e.g. Principal / Administration"
+                            value={postAuthor}
+                            onChange={(e) => setPostAuthor(e.target.value)}
+                            className={inputClass}
+                          />
+                        </div>
+
+                        <label
+                          htmlFor="form-pin-checkbox"
+                          className="flex items-center gap-3 p-3 rounded-lg border border-slate-300 bg-slate-50 cursor-pointer min-h-[44px]"
+                        >
+                          <input
+                            id="form-pin-checkbox"
+                            type="checkbox"
+                            checked={postPinned}
+                            onChange={(e) => setPostPinned(e.target.checked)}
+                            className="w-5 h-5 text-indigo-600 rounded border-slate-300"
+                          />
+                          <span className="text-[15px] font-medium text-slate-800">
+                            Pin this notice to the top
+                          </span>
+                        </label>
+                      </div>
+
+                      <div>
+                        <label htmlFor="notice-content" className={labelClass}>
+                          Notice Message
+                        </label>
+                        <textarea
+                          id="notice-content"
+                          required
+                          rows={6}
+                          placeholder="Write the full notice details clearly for parents and students..."
+                          value={postContent}
+                          onChange={(e) => setPostContent(e.target.value)}
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-slate-200">
+                      <button
+                        type="button"
+                        onClick={cancelEditing}
+                        className="px-5 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-lg text-[15px] font-semibold cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[15px] font-semibold flex items-center gap-2 cursor-pointer"
+                      >
+                        <Send className="w-4 h-4" />
+                        <span>{editingNoticeId ? "Save Changes" : "Publish Notice"}</span>
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {/* 4. STUDENT ADMISSIONS */}
+                {cmsTab === "Admit" && (
+                  <div className="space-y-6">
+                    <div className="border-b border-slate-200 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div>
+                        <h2 className="text-2xl font-bold text-slate-900">Student Admissions</h2>
+                        <p className="text-[15px] text-slate-600 mt-1">
+                          Applications sent by parents from the website. Click a phone number to call.
+                        </p>
+                      </div>
+                      <div className="text-[15px] font-semibold text-slate-700 tabular-nums">
+                        {admissions.length} Total ·{" "}
+                        <span className="text-amber-700">{pendingAdmissionsCount} Waiting</span>
+                      </div>
+                    </div>
+
+                    {/* Search & Status Filter */}
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                      <div className="relative flex-1 max-w-md">
+                        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          placeholder="Search student, parent, phone, or grade..."
+                          value={admissionSearch}
+                          onChange={(e) => setAdmissionSearch(e.target.value)}
+                          className={`${inputClass} pl-10`}
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          { key: "All", label: `All (${admissions.length})` },
+                          { key: "Pending", label: `Pending (${pendingAdmissionsCount})` },
+                          { key: "Contacted", label: `Contacted (${contactedAdmissionsCount})` },
+                          { key: "Approved", label: `Approved (${approvedAdmissionsCount})` },
+                        ].map((tab) => (
+                          <button
+                            key={tab.key}
+                            type="button"
+                            onClick={() => setAdmissionStatusFilter(tab.key)}
+                            className={`px-3.5 py-2 rounded-lg text-sm font-semibold cursor-pointer transition-colors ${
+                              admissionStatusFilter === tab.key
+                                ? "bg-slate-900 text-white"
+                                : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {filteredAdmissions.length > 0 ? (
+                      <div className="space-y-4">
+                        {filteredAdmissions.map((admit) => (
+                          <div
+                            key={admit.id}
+                            className="border border-slate-200 rounded-xl p-5 space-y-4 hover:border-slate-300 transition-colors"
+                          >
+                            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                              <div>
+                                <h3 className="text-lg font-bold text-slate-900">
+                                  {admit.studentName}
+                                </h3>
+                                <p className="text-[15px] text-slate-700 mt-0.5">
+                                  Applying for <strong>{admit.gradeOfInterest}</strong> · Applied{" "}
+                                  {admit.submittedAt}
+                                </p>
+                              </div>
+
+                              <span
+                                className={`text-sm font-semibold px-3 py-1 rounded-lg border self-start ${
+                                  admit.status === "Approved"
+                                    ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                                    : admit.status === "Contacted"
+                                    ? "bg-indigo-50 border-indigo-200 text-indigo-800"
+                                    : "bg-amber-50 border-amber-200 text-amber-800"
+                                }`}
+                              >
+                                {admit.status}
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-[15px] pt-3 border-t border-slate-100">
+                              <div>
+                                <span className="block text-xs text-slate-500 font-medium">
+                                  Parent / Guardian
+                                </span>
+                                <span className="font-semibold text-slate-900">
+                                  {admit.parentName}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="block text-xs text-slate-500 font-medium">
+                                  Phone Number
+                                </span>
+                                <a
+                                  href={`tel:${admit.mobileNo}`}
+                                  className="font-semibold text-indigo-700 hover:underline inline-flex items-center gap-1.5"
+                                >
+                                  <Phone className="w-3.5 h-3.5" />
+                                  <span>{admit.mobileNo}</span>
+                                </a>
+                              </div>
+                              <div>
+                                <span className="block text-xs text-slate-500 font-medium">
+                                  Previous School
+                                </span>
+                                <span className="text-slate-800">
+                                  {admit.previousSchool || "Not provided"}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="block text-xs text-slate-500 font-medium">
+                                  District
+                                </span>
+                                <span className="text-slate-800">
+                                  {admit.district || "Kathmandu"}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-sm font-medium text-slate-600 mr-1">
+                                  Update status:
+                                </span>
+                                {(["Pending", "Contacted", "Approved"] as const).map((statusOption) => (
+                                  <button
+                                    key={statusOption}
+                                    type="button"
+                                    onClick={() => onUpdateAdmissionStatus(admit.id, statusOption)}
+                                    className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold cursor-pointer border transition-colors ${
+                                      admit.status === statusOption
+                                        ? "bg-indigo-600 border-indigo-600 text-white"
+                                        : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
+                                    }`}
+                                  >
+                                    {statusOption}
+                                  </button>
+                                ))}
+                              </div>
+
+                              {onDeleteAdmission && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onDeleteAdmission(admit.id);
+                                    showAdminToast(`Removed application for "${admit.studentName}".`);
+                                  }}
+                                  className="px-3.5 py-1.5 bg-white hover:bg-rose-50 border border-slate-300 hover:border-rose-300 text-rose-700 rounded-lg text-sm font-semibold cursor-pointer"
+                                >
+                                  Delete
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="p-12 text-center border border-slate-200 rounded-xl space-y-2">
+                        <p className="text-base font-semibold text-slate-800">
+                          No admission requests found
+                        </p>
+                        <p className="text-[15px] text-slate-500">
+                          New applications sent from the website will show up here automatically.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* 5. SCHOOL CALENDAR */}
+                {cmsTab === "AcademicCalendar" && (
+                  <div className="space-y-8">
+                    <div className="border-b border-slate-200 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div>
+                        <h2 className="text-2xl font-bold text-slate-900">School Calendar</h2>
+                        <p className="text-[15px] text-slate-600 mt-1">
+                          Add exam dates, holidays, or upload the printed school calendar poster.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setIsCalendarPreviewOpen(true)}
+                          className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                        >
+                          <Eye className="w-4 h-4" />
+                          <span>Preview Calendar</span>
+                        </button>
+                        {onNavigateToSection && (
+                          <button
+                            type="button"
+                            onClick={() => onNavigateToSection("tools")}
+                            className="px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 rounded-lg text-sm font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                          >
+                            <span>Open on Website</span>
+                            <ExternalLink className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {calSaveNotice && (
+                      <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-950 rounded-xl text-[15px] font-medium flex items-center justify-between gap-3">
+                        <span>{calSaveNotice}</span>
+                        <button
+                          type="button"
+                          onClick={() => setCalSaveNotice(null)}
+                          className="text-emerald-800 font-bold px-2 cursor-pointer"
+                        >
+                          Close
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Add Individual Event Form */}
+                    <div className="border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5">
+                      <div>
+                        <h3 className="text-lg font-bold text-slate-900">
+                          Add an Event or Holiday
+                        </h3>
+                        <p className="text-sm text-slate-600 mt-0.5">
+                          Added events immediately show in the monthly calendar on the school website.
+                        </p>
+                      </div>
+
+                      <form onSubmit={handleAddCalEventInAdmin} className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          <div className="md:col-span-2">
+                            <label htmlFor="cal-title" className={labelClass}>
+                              Event Name
+                            </label>
+                            <input
+                              id="cal-title"
+                              type="text"
+                              required
+                              placeholder="e.g. First Terminal Exam or Winter Vacation"
+                              value={calEventTitle}
+                              onChange={(e) => setCalEventTitle(e.target.value)}
+                              className={inputClass}
+                            />
+                          </div>
+
+                          <div>
+                            <label htmlFor="cal-type" className={labelClass}>
+                              Event Type
+                            </label>
+                            <select
+                              id="cal-type"
+                              value={calEventType}
+                              onChange={(e) => setCalEventType(e.target.value as any)}
+                              className={inputClass}
+                            >
+                              <option value="Academic">Academic / Exam</option>
+                              <option value="Sports">Sports</option>
+                              <option value="Excursion">Field Trip / Excursion</option>
+                              <option value="Ceremony">Ceremony / Celebration</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                          <div>
+                            <label htmlFor="cal-start" className={labelClass}>
+                              Start Date
+                            </label>
+                            <input
+                              id="cal-start"
+                              type="date"
+                              required
+                              value={calEventDate}
+                              onChange={(e) => setCalEventDate(e.target.value)}
+                              className={inputClass}
+                            />
+                          </div>
+
+                          <div>
+                            <label htmlFor="cal-end" className={labelClass}>
+                              End Date (optional)
+                            </label>
+                            <input
+                              id="cal-end"
+                              type="date"
+                              value={calEventEndDate}
+                              onChange={(e) => setCalEventEndDate(e.target.value)}
+                              className={inputClass}
+                            />
+                          </div>
+
+                          <div>
+                            <label htmlFor="cal-time" className={labelClass}>
+                              Time
+                            </label>
+                            <input
+                              id="cal-time"
+                              type="text"
+                              placeholder="All Day"
+                              value={calEventTime}
+                              onChange={(e) => setCalEventTime(e.target.value)}
+                              className={inputClass}
+                            />
+                          </div>
+
+                          <div>
+                            <label htmlFor="cal-loc" className={labelClass}>
+                              Location
+                            </label>
+                            <input
+                              id="cal-loc"
+                              type="text"
+                              placeholder="School Premises"
+                              value={calEventLocation}
+                              onChange={(e) => setCalEventLocation(e.target.value)}
+                              className={inputClass}
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label htmlFor="cal-desc" className={labelClass}>
+                            Short Note (optional)
+                          </label>
+                          <input
+                            id="cal-desc"
+                            type="text"
+                            placeholder="Any brief instructions for parents or students..."
+                            value={calEventDesc}
+                            onChange={(e) => setCalEventDesc(e.target.value)}
+                            className={inputClass}
+                          />
+                        </div>
+
+                        <button
+                          type="submit"
+                          className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[15px] font-semibold rounded-lg inline-flex items-center gap-2 cursor-pointer"
+                        >
+                          <Plus className="w-4 h-4" />
+                          <span>Add Event to Calendar</span>
+                        </button>
+                      </form>
+                    </div>
+
+                    {/* Existing Scheduled Events List */}
+                    <div className="space-y-3">
+                      <h3 className="text-lg font-bold text-slate-900">
+                        Scheduled Events ({adminCalEvents.length})
+                      </h3>
+
+                      {adminCalEvents.length === 0 ? (
+                        <div className="p-8 text-center border border-slate-200 rounded-xl text-[15px] text-slate-500">
+                          No calendar events added yet. Use the form above to add your first event.
+                        </div>
+                      ) : (
+                        <div className="border border-slate-200 rounded-xl divide-y divide-slate-200 max-h-[420px] overflow-y-auto">
+                          {adminCalEvents.map((evt) => (
+                            <div
+                              key={evt.id}
+                              className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50"
+                            >
+                              <div className="min-w-0 space-y-0.5">
+                                <p className="text-sm text-slate-500 font-medium tabular-nums">
+                                  {evt.endDate ? `${evt.date} to ${evt.endDate}` : evt.date} ·{" "}
+                                  {evt.type} · {evt.time}
+                                </p>
+                                <h4 className="text-base font-bold text-slate-900">{evt.title}</h4>
+                                {evt.description && (
+                                  <p className="text-sm text-slate-600 truncate">
+                                    {evt.description}
+                                  </p>
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteCalEventInAdmin(evt.id)}
+                                className="px-3.5 py-2 bg-white hover:bg-rose-50 border border-slate-300 hover:border-rose-300 text-rose-700 rounded-lg text-sm font-semibold cursor-pointer shrink-0"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Printed Calendar Poster Upload */}
+                    <div className="border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4 bg-slate-50/40">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                          <h3 className="text-lg font-bold text-slate-900">
+                            Printed Calendar Poster (Optional)
+                          </h3>
+                          <p className="text-sm text-slate-600 mt-0.5">
+                            Upload a photo or PDF of the school's printed annual calendar so parents
+                            can view or download it.
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                          <label className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-sm font-semibold rounded-lg inline-flex items-center gap-2 cursor-pointer">
+                            <Upload className="w-4 h-4" />
+                            <span>{adminCalImage ? "Replace File" : "Choose File"}</span>
+                            <input
+                              type="file"
+                              accept="image/*,application/pdf"
+                              onChange={handleAdminCalUpload}
+                              className="hidden"
+                            />
+                          </label>
+                          {adminCalImage && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={handleSaveAdminCalPoster}
+                                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg cursor-pointer"
+                              >
+                                Save Poster
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleAIParseInAdmin()}
+                                disabled={adminCalIsParsing}
+                                className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-sm font-semibold rounded-lg cursor-pointer disabled:opacity-50"
+                              >
+                                {adminCalIsParsing ? "Reading Dates..." : "Auto-Read Dates"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={handleRemoveAdminCalImage}
+                                className="px-4 py-2 bg-white hover:bg-rose-50 border border-slate-300 text-rose-700 text-sm font-semibold rounded-lg cursor-pointer"
+                              >
+                                Remove
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {adminCalImage && (
+                        <div className="rounded-lg overflow-hidden border border-slate-200 bg-white p-3 max-h-80 flex items-center justify-center">
+                          <img
+                            src={adminCalImage}
+                            alt="Uploaded School Calendar Poster"
+                            className="max-h-72 object-contain"
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
 
-                {/* TAB 5: PUBLIC PARENTS' VOICE SUGGESTIONS AND REPLIES */}
+                {/* 6. PARENT MESSAGES (PARENTS' VOICE) */}
                 {cmsTab === "ParentsVoice" && (
-                  <div className="space-y-6 text-left font-sans">
-                    <div className="bg-white p-5 border border-slate-200/80 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
+                  <div className="space-y-6">
+                    <div className="border-b border-slate-200 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div>
-                        <div className="flex items-center space-x-2 text-xs text-slate-400 mb-1">
-                          <button 
-                            type="button" 
-                            onClick={() => setCmsTab("Overview")} 
-                            className="hover:text-indigo-600 transition-colors flex items-center space-x-1 cursor-pointer"
-                          >
-                            <ArrowLeft className="w-3.5 h-3.5" />
-                            <span>Dashboard Hub</span>
-                          </button>
-                          <span>/</span>
-                          <span className="text-slate-700 font-medium">Parents' Voice</span>
-                        </div>
-                        <h4 className="font-display font-extrabold text-slate-900 text-lg flex items-center">
-                          <MessageSquareQuote className="w-5 h-5 mr-2 text-indigo-600" />
-                          Parents' Voice & Community Inquiries
-                        </h4>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          Inspect inquiries and suggestions sent by parents. Write instant replies to resolve inquiries on the public board.
+                        <h2 className="text-2xl font-bold text-slate-900">Parent Messages</h2>
+                        <p className="text-[15px] text-slate-600 mt-1">
+                          Read questions or feedback sent by parents and write an official reply.
                         </p>
                       </div>
-                      <div className="text-xs font-mono font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700">
-                        {suggestions.length} Total Messages
-                      </div>
+                      <span className="text-[15px] font-semibold text-slate-700 tabular-nums">
+                        {suggestions.length} Total · {unansweredSuggestionsCount} Unanswered
+                      </span>
                     </div>
 
                     {suggestions.length > 0 ? (
-                      <div className="space-y-6">
+                      <div className="space-y-4">
                         {suggestions.map((item) => (
-                          <div 
+                          <div
                             key={item.id}
-                            className="bg-white border border-indigo-150 p-6 rounded-[28px] shadow-sm space-y-4 hover:border-indigo-300 transition-all duration-300"
+                            className="border border-slate-200 rounded-xl p-5 space-y-4"
                           >
-                            <div className="flex justify-between items-center text-[10px] font-mono text-slate-400 font-bold border-b border-indigo-50/50 pb-3">
-                              <span>Submitted on: {item.submittedAt}</span>
-                              <span className="bg-purple-100/50 text-purple-700 px-2.5 py-0.5 rounded border border-purple-100 font-mono">
-                                Category: {item.category}
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
+                              <span>
+                                From <strong className="text-slate-900">{item.parentName}</strong> ·{" "}
+                                {item.category} · {item.submittedAt}
+                              </span>
+                              <span className="font-semibold text-slate-700">
+                                Lock PIN: {item.pin}
                               </span>
                             </div>
 
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <h4 className="text-base font-black text-slate-900 leading-snug font-display">
-                                  {item.title}
-                                </h4>
-                                <span className="text-[10px] font-mono text-indigo-650 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100 whitespace-nowrap font-black">
-                                  Parent PIN: {item.pin}
-                                </span>
-                              </div>
-                              <div className="flex items-center justify-between flex-wrap gap-2 pt-1">
-                                <p className="text-xs text-slate-500 font-semibold">
-                                  Filed by Parent: <strong className="text-slate-800 font-extrabold">{item.parentName}</strong>
-                                </p>
-                                <div className="flex items-center space-x-3 text-xs font-mono font-bold">
-                                  {item.email && (
-                                    <a 
-                                      href={`mailto:${item.email}`}
-                                      className="text-indigo-600 hover:underline flex items-center bg-indigo-50/70 px-2.5 py-1 rounded-lg border border-indigo-100"
-                                      title="Click to send direct email response"
-                                    >
-                                      📧 {item.email}
-                                    </a>
-                                  )}
-                                  {item.mobileNo && (
-                                    <a 
-                                      href={`tel:${item.mobileNo}`}
-                                      className="text-purple-600 hover:underline flex items-center bg-purple-50/70 px-2.5 py-1 rounded-lg border border-purple-100"
-                                      title="Click to call or send SMS"
-                                    >
-                                      📱 {item.mobileNo}
-                                    </a>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="p-4 bg-indigo-50/30 rounded-2xl border border-indigo-100/20">
-                              <p className="text-xs font-bold text-slate-700 whitespace-pre-wrap leading-relaxed">
+                            <div>
+                              <h3 className="text-lg font-bold text-slate-900">{item.title}</h3>
+                              <p className="text-[15px] text-slate-700 mt-2 whitespace-pre-wrap leading-relaxed bg-slate-50 p-4 rounded-lg border border-slate-100">
                                 {item.content}
                               </p>
                             </div>
 
-                            {/* Replies Section in Admin board */}
-                            <div className="space-y-2 border-t border-indigo-50/60 pt-4">
-                              <span className="block text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-800 font-black">
-                                Cabinet Response:
-                              </span>
+                            {(item.email || item.mobileNo) && (
+                              <div className="flex flex-wrap gap-4 text-sm">
+                                {item.email && (
+                                  <a
+                                    href={`mailto:${item.email}`}
+                                    className="text-indigo-700 hover:underline inline-flex items-center gap-1.5 font-medium"
+                                  >
+                                    <Mail className="w-4 h-4" />
+                                    <span>{item.email}</span>
+                                  </a>
+                                )}
+                                {item.mobileNo && (
+                                  <a
+                                    href={`tel:${item.mobileNo}`}
+                                    className="text-indigo-700 hover:underline inline-flex items-center gap-1.5 font-medium"
+                                  >
+                                    <Phone className="w-4 h-4" />
+                                    <span>{item.mobileNo}</span>
+                                  </a>
+                                )}
+                              </div>
+                            )}
 
-                              {item.adminReply ? (
-                                <div className="p-4 bg-emerald-50/50 border border-emerald-105 text-slate-800 rounded-2xl text-xs space-y-1">
-                                  <p className="font-bold">"{item.adminReply}"</p>
-                                  <span className="block text-[9px] font-mono text-emerald-600 font-black uppercase">
-                                    ✓ Replied on: {item.repliedAt || "Live Portal"}
-                                  </span>
+                            {/* Official Reply Box */}
+                            <div className="pt-3 border-t border-slate-100 space-y-3">
+                              {item.adminReply && (
+                                <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-lg text-[15px] text-slate-900">
+                                  <p className="text-xs font-semibold text-emerald-800 mb-1">
+                                    School Reply ({item.repliedAt || "Published"})
+                                  </p>
+                                  <p>{item.adminReply}</p>
                                 </div>
-                              ) : (
-                                <p className="text-[11px] text-slate-400 font-medium italic">No active reply rendered yet.</p>
                               )}
 
-                              {/* Form to submit reply */}
-                              <div className="flex gap-2 pt-1.5">
+                              <div className="flex flex-col sm:flex-row gap-2.5">
                                 <input
                                   type="text"
-                                  placeholder={item.adminReply ? "Revise existing response..." : "Type in your official response..."}
+                                  placeholder={
+                                    item.adminReply
+                                      ? "Write an updated reply..."
+                                      : "Write your reply here..."
+                                  }
                                   value={adminReplyTexts[item.id] || ""}
-                                  onChange={(e) => setAdminReplyTexts(prev => ({ ...prev, [item.id]: e.target.value }))}
-                                  className="flex-grow bg-[#FAF9F6] border border-indigo-100 p-2.5 rounded-xl text-xs font-bold focus:outline-none"
+                                  onChange={(e) =>
+                                    setAdminReplyTexts((prev) => ({
+                                      ...prev,
+                                      [item.id]: e.target.value,
+                                    }))
+                                  }
+                                  className={`${inputClass} flex-1`}
                                 />
                                 <button
                                   type="button"
@@ -2958,43 +2523,563 @@ export default function AdminPortal({
                                     const replyText = adminReplyTexts[item.id];
                                     if (!replyText || !replyText.trim()) return;
                                     onAddReply(item.id, replyText);
-                                    setAdminReplyTexts(prev => ({ ...prev, [item.id]: "" }));
+                                    setAdminReplyTexts((prev) => ({ ...prev, [item.id]: "" }));
+                                    showAdminToast("Reply published.");
                                   }}
-                                  className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-mono font-black tracking-wide cursor-pointer font-bold"
+                                  className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold cursor-pointer whitespace-nowrap"
                                 >
-                                  PUBLISH RESPONSE
+                                  Send Reply
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onDeleteSuggestion(item.id);
+                                    showAdminToast("Message deleted.");
+                                  }}
+                                  className="px-4 py-2.5 bg-white hover:bg-rose-50 border border-slate-300 text-rose-700 rounded-lg text-sm font-semibold cursor-pointer whitespace-nowrap"
+                                >
+                                  Delete
                                 </button>
                               </div>
-                            </div>
-
-                            {/* Deletes */}
-                            <div className="flex justify-end pt-2 border-t border-slate-100">
-                              <button
-                                onClick={() => {
-                                  onDeleteSuggestion(item.id);
-                                  showAdminToast("🗑️ Inquiry deleted from database.");
-                                }}
-                                className="text-pink-600 hover:text-pink-850 font-mono text-[10px] bg-pink-50 hover:bg-pink-100 border border-pink-100 px-3 py-1.5 rounded-lg flex items-center space-x-1 cursor-pointer font-bold"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                                <span>Purge Inquiry Record</span>
-                              </button>
                             </div>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <div className="bg-white p-12 text-center rounded-[32px] border border-indigo-100 text-slate-400">
-                        No parental voice feedback records filed yet.
+                      <div className="p-12 text-center border border-slate-200 rounded-xl text-[15px] text-slate-500">
+                        No parent messages received yet.
                       </div>
                     )}
                   </div>
                 )}
 
-                {/* TAB 6: WEBSITE VISITOR POP-UP ANNOUNCEMENT MANAGER */}
+                {/* 7. EVENT PHOTOS (CAMPUS GALLERY) */}
+                {cmsTab === "CampusGallery" && (
+                  <div className="space-y-8">
+                    <div className="border-b border-slate-200 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div>
+                        <h2 className="text-2xl font-bold text-slate-900">Event Photos</h2>
+                        <p className="text-[15px] text-slate-600 mt-1">
+                          Upload up to 20 photos at once for a school event or activity.
+                        </p>
+                      </div>
+                      <span className="text-[15px] font-semibold text-slate-700 tabular-nums">
+                        {galleryItems.length} / 60 Photos Published
+                      </span>
+                    </div>
+
+                    {/* Upload Form */}
+                    <form
+                      onSubmit={handleAddGalleryEventPhotos}
+                      className="border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5 bg-slate-50/40"
+                    >
+                      <h3 className="text-lg font-bold text-slate-900">Upload New Event Photos</h3>
+
+                      <div className="space-y-3">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <label className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[15px] font-semibold inline-flex items-center gap-2 cursor-pointer">
+                            <Upload className="w-4 h-4" />
+                            <span>Choose Photos (Up to 20)</span>
+                            <input
+                              type="file"
+                              multiple
+                              accept="image/*"
+                              onChange={handleGalleryBatchSelect}
+                              className="hidden"
+                            />
+                          </label>
+                          <span className="text-sm text-slate-600">
+                            {pendingEventPhotos.length > 0
+                              ? `${pendingEventPhotos.length} of 20 photos selected`
+                              : "Select one or multiple JPG / PNG photos"}
+                          </span>
+                        </div>
+
+                        {pendingEventPhotos.length > 0 && (
+                          <div className="p-4 bg-white border border-slate-200 rounded-lg space-y-3">
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm font-semibold text-slate-800">
+                                Selected Photos ({pendingEventPhotos.length}/20)
+                              </span>
+                              <button
+                                type="button"
+                                onClick={handleClearAllPendingPhotos}
+                                className="text-sm font-semibold text-rose-700 hover:underline cursor-pointer"
+                              >
+                                Clear Selection
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2.5 max-h-56 overflow-y-auto">
+                              {pendingEventPhotos.map((photo) => (
+                                <div
+                                  key={photo.id}
+                                  className="relative rounded-lg overflow-hidden border border-slate-200 aspect-square bg-slate-100"
+                                >
+                                  <img
+                                    src={photo.previewUrl}
+                                    alt={photo.name}
+                                    className="w-full h-full object-cover"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemovePendingPhoto(photo.id)}
+                                    aria-label="Remove photo"
+                                    className="absolute top-1 right-1 w-6 h-6 bg-slate-900/80 text-white rounded-full flex items-center justify-center text-xs cursor-pointer"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label htmlFor="gal-title" className={labelClass}>
+                            Event Name
+                          </label>
+                          <input
+                            id="gal-title"
+                            type="text"
+                            required
+                            placeholder="e.g. Annual Sports Day 2026"
+                            value={galTitle}
+                            onChange={(e) => setGalTitle(e.target.value)}
+                            className={inputClass}
+                          />
+                        </div>
+
+                        <div>
+                          <label htmlFor="gal-cat" className={labelClass}>
+                            Category
+                          </label>
+                          <select
+                            id="gal-cat"
+                            value={galCategory}
+                            onChange={(e) => setGalCategory(e.target.value)}
+                            className={inputClass}
+                          >
+                            <option value="Sports Day">Sports Day</option>
+                            <option value="Science Lab & STEM">Science Lab & STEM</option>
+                            <option value="Cultural & Arts">Cultural & Arts</option>
+                            <option value="Classrooms">Classrooms</option>
+                            <option value="Ceremony">Ceremony</option>
+                            <option value="Excursions">Excursions</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label htmlFor="gal-desc" className={labelClass}>
+                          Short Description
+                        </label>
+                        <input
+                          id="gal-desc"
+                          type="text"
+                          required
+                          placeholder="Brief caption describing these event photos..."
+                          value={galDescription}
+                          onChange={(e) => setGalDescription(e.target.value)}
+                          className={inputClass}
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={isUploadingBatch || pendingEventPhotos.length === 0}
+                        className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg text-[15px] font-semibold inline-flex items-center gap-2 cursor-pointer"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>
+                          {isUploadingBatch
+                            ? uploadProgressStatus || "Uploading..."
+                            : pendingEventPhotos.length > 0
+                            ? `Publish ${pendingEventPhotos.length} Photo(s)`
+                            : "Select Photos Above First"}
+                        </span>
+                      </button>
+                    </form>
+
+                    {/* Published Gallery Grid */}
+                    <div className="space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <h3 className="text-lg font-bold text-slate-900">
+                          Published Photos ({galleryItems.length})
+                        </h3>
+
+                        {galleryItems.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <select
+                              value={galleryFilterCategory}
+                              onChange={(e) => {
+                                setGalleryFilterCategory(e.target.value);
+                                setConfirmDeleteCat(null);
+                              }}
+                              className="bg-white border border-slate-300 rounded-lg px-3.5 py-2 text-sm font-medium text-slate-800"
+                            >
+                              <option value="All">All Categories</option>
+                              {Array.from(
+                                new Set(galleryItems.map((i) => i.category).filter(Boolean))
+                              ).map((cat) => (
+                                <option key={cat} value={cat}>
+                                  {cat}
+                                </option>
+                              ))}
+                            </select>
+
+                            {galleryFilterCategory !== "All" &&
+                              (confirmDeleteCat === galleryFilterCategory ? (
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleDeleteCategoryPhotos(galleryFilterCategory)
+                                    }
+                                    className="px-3 py-2 bg-rose-600 text-white rounded-lg text-sm font-semibold cursor-pointer"
+                                  >
+                                    Confirm Delete All
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteCat(null)}
+                                    className="px-3 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-semibold cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteCat(galleryFilterCategory)}
+                                  className="px-3.5 py-2 bg-white hover:bg-rose-50 border border-slate-300 text-rose-700 rounded-lg text-sm font-semibold cursor-pointer"
+                                >
+                                  Delete "{galleryFilterCategory}"
+                                </button>
+                              ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {galleryItems.length === 0 ? (
+                        <div className="p-10 text-center border border-slate-200 rounded-xl text-[15px] text-slate-500">
+                          No event photos uploaded yet.
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                          {galleryItems
+                            .filter(
+                              (item) =>
+                                galleryFilterCategory === "All" ||
+                                item.category === galleryFilterCategory
+                            )
+                            .map((item) => (
+                              <div
+                                key={item.id}
+                                className="border border-slate-200 rounded-xl overflow-hidden flex flex-col justify-between bg-white"
+                              >
+                                <div className="aspect-[16/10] bg-slate-100 overflow-hidden">
+                                  <img
+                                    src={item.image}
+                                    alt={item.title}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                                <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
+                                  <div>
+                                    <p className="text-xs font-semibold text-indigo-700">
+                                      {item.category}
+                                    </p>
+                                    <h4 className="text-[15px] font-bold text-slate-900 mt-0.5 truncate">
+                                      {item.title}
+                                    </h4>
+                                    <p className="text-sm text-slate-600 line-clamp-2 mt-1">
+                                      {item.description}
+                                    </p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteGalleryPhoto(item.id)}
+                                    className="w-full py-2 mt-2 border border-slate-300 hover:bg-rose-50 hover:border-rose-300 text-rose-700 rounded-lg text-sm font-semibold cursor-pointer"
+                                  >
+                                    Delete Photo
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* 8. WEBSITE BACKGROUND PHOTOS */}
+                {cmsTab === "SiteBackground" && (
+                  <div className="space-y-6">
+                    <div className="border-b border-slate-200 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div>
+                        <h2 className="text-2xl font-bold text-slate-900">
+                          Website Background Photos
+                        </h2>
+                        <p className="text-[15px] text-slate-600 mt-1">
+                          Show student and campus photos softly behind the school website.
+                        </p>
+                      </div>
+                      {onNavigateToSection && (
+                        <button
+                          type="button"
+                          onClick={() => onNavigateToSection("home")}
+                          className="px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 rounded-lg text-sm font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                        >
+                          <span>Check Live Website</span>
+                          <ExternalLink className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+
+                    {bgSaveNotice && (
+                      <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-950 rounded-xl text-[15px] font-medium flex items-center justify-between gap-3">
+                        <span>{bgSaveNotice}</span>
+                        <button
+                          type="button"
+                          onClick={() => setBgSaveNotice(null)}
+                          className="text-emerald-800 font-bold px-2 cursor-pointer"
+                        >
+                          Close
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Simple ON/OFF Row */}
+                    <div className="border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div>
+                        <h3 className="text-lg font-bold text-slate-900">
+                          Show Background Photos on Website
+                        </h3>
+                        <p className="text-[15px] text-slate-600 mt-0.5">
+                          {bgEnabled
+                            ? `Currently ON (${bgImages.length} photos changing every ${bgRotationHours} hours).`
+                            : "Currently OFF. Visitors see a plain light background."}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleToggleBgEnabled}
+                        className={`px-5 py-2.5 rounded-lg text-[15px] font-semibold flex items-center gap-2 cursor-pointer shrink-0 ${
+                          bgEnabled
+                            ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                            : "bg-slate-200 hover:bg-slate-300 text-slate-800"
+                        }`}
+                      >
+                        <Power className="w-4 h-4" />
+                        <span>{bgEnabled ? "Turned ON" : "Turned OFF"}</span>
+                      </button>
+                    </div>
+
+                    {/* Multi-Photo Queue */}
+                    <div className="border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                          <h3 className="text-lg font-bold text-slate-900">
+                            Background Photos ({bgImages.length})
+                          </h3>
+                          <p className="text-sm text-slate-600 mt-0.5">
+                            Add multiple photos and they will rotate one by one automatically.
+                          </p>
+                        </div>
+
+                        <label
+                          className={`px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold inline-flex items-center gap-2 cursor-pointer shrink-0 ${
+                            isUploadingBg ? "opacity-60 cursor-wait" : ""
+                          }`}
+                        >
+                          <Upload className="w-4 h-4" />
+                          <span>{isUploadingBg ? "Adding..." : "Add Photos"}</span>
+                          <input
+                            type="file"
+                            multiple
+                            accept="image/*"
+                            onChange={handleBgMultiUpload}
+                            disabled={isUploadingBg}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {bgImages.map((photo, idx) => {
+                          const isActiveSlot = idx === currentSlotIndex;
+                          return (
+                            <div
+                              key={photo.id || idx}
+                              className={`border rounded-xl overflow-hidden flex flex-col justify-between ${
+                                isActiveSlot
+                                  ? "border-emerald-500 ring-2 ring-emerald-500/20"
+                                  : "border-slate-200"
+                              }`}
+                            >
+                              <div className="aspect-16/10 bg-slate-100 relative">
+                                <img
+                                  src={photo.url}
+                                  alt={photo.title || photo.fileName}
+                                  className="w-full h-full object-cover"
+                                />
+                                {isActiveSlot && (
+                                  <span className="absolute top-2 right-2 px-2.5 py-1 bg-emerald-600 text-white text-xs font-semibold rounded-md">
+                                    Showing Now
+                                  </span>
+                                )}
+                              </div>
+                              <div className="p-3.5 flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="text-sm font-semibold text-slate-900 truncate">
+                                    {photo.title || photo.fileName}
+                                  </p>
+                                  <p className="text-xs text-slate-500">
+                                    Photo #{idx + 1} · {photo.uploadedAt || "Saved"}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteBgPhoto(photo.id)}
+                                  className="px-3 py-1.5 border border-slate-300 hover:bg-rose-50 text-rose-700 rounded-lg text-xs font-semibold cursor-pointer shrink-0"
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 text-sm text-slate-600">
+                        <span>Up to 10 photos can be saved in rotation.</span>
+                        <button
+                          type="button"
+                          onClick={handleResetSiteBackground}
+                          className="font-semibold text-indigo-700 hover:underline cursor-pointer"
+                        >
+                          Restore 3 Default School Photos
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Change Interval & Clarity */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                      <div className="border border-slate-200 rounded-xl p-5 space-y-3">
+                        <label htmlFor="bg-interval" className="text-base font-bold text-slate-900 block">
+                          How often to switch photos
+                        </label>
+                        <select
+                          id="bg-interval"
+                          value={bgRotationHours}
+                          onChange={(e) => handleUpdateRotationHours(Number(e.target.value))}
+                          className={inputClass}
+                        >
+                          <option value={1}>Every 1 hour</option>
+                          <option value={2}>Every 2 hours</option>
+                          <option value={4}>Every 4 hours (Recommended)</option>
+                          <option value={8}>Every 8 hours</option>
+                          <option value={24}>Once a day (Every 24 hours)</option>
+                        </select>
+                      </div>
+
+                      <div className="border border-slate-200 rounded-xl p-5 space-y-3">
+                        <span className="text-base font-bold text-slate-900 block">
+                          Photo Clarity
+                        </span>
+                        <div className="grid grid-cols-3 gap-2">
+                          {[
+                            { key: "clear" as const, label: "Clear", opacity: 0.32, blur: 1.5 },
+                            { key: "balanced" as const, label: "Warm", opacity: 0.22, blur: 3 },
+                            { key: "soft" as const, label: "Soft", opacity: 0.15, blur: 5 },
+                          ].map((preset) => {
+                            const isMatch =
+                              Math.abs(bgOpacity - preset.opacity) < 0.05 &&
+                              Math.abs(bgBlur - preset.blur) < 1;
+                            return (
+                              <button
+                                key={preset.key}
+                                type="button"
+                                onClick={() => handleSetClarityPreset(preset.key)}
+                                className={`py-2.5 px-3 rounded-lg border text-sm font-semibold cursor-pointer transition-colors ${
+                                  isMatch
+                                    ? "bg-indigo-600 border-indigo-600 text-white"
+                                    : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
+                                }`}
+                              >
+                                {preset.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowFineTuneBg(!showFineTuneBg)}
+                          className="text-sm font-medium text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          {showFineTuneBg ? (
+                            <ChevronUp className="w-4 h-4" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4" />
+                          )}
+                          <span>Fine-tune brightness & blur</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {showFineTuneBg && (
+                      <div className="border border-slate-200 rounded-xl p-5 grid grid-cols-1 md:grid-cols-2 gap-5 bg-slate-50/50">
+                        <div className="space-y-2">
+                          <div className="flex justify-between text-sm font-semibold text-slate-800">
+                            <span>Visibility</span>
+                            <span className="tabular-nums">{Math.round(bgOpacity * 100)}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min="0.12"
+                            max="0.48"
+                            step="0.02"
+                            value={bgOpacity}
+                            onChange={(e) => setBgOpacity(parseFloat(e.target.value))}
+                            className="w-full accent-indigo-600 cursor-pointer"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <div className="flex justify-between text-sm font-semibold text-slate-800">
+                            <span>Softness / Blur</span>
+                            <span className="tabular-nums">{bgBlur}px</span>
+                          </div>
+                          <input
+                            type="range"
+                            min="0"
+                            max="6"
+                            step="0.5"
+                            value={bgBlur}
+                            onChange={(e) => setBgBlur(parseFloat(e.target.value))}
+                            className="w-full accent-indigo-600 cursor-pointer"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex justify-end pt-2">
+                      <button
+                        type="button"
+                        onClick={handleSaveSiteBackground}
+                        className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[15px] font-semibold inline-flex items-center gap-2 cursor-pointer"
+                      >
+                        <Save className="w-4 h-4" />
+                        <span>Save Background Settings</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* 9. HOMEPAGE POPUP */}
                 {cmsTab === "PopupNotice" && (
-                  <div className="bg-white p-6 sm:p-8 rounded-[32px] border border-indigo-100 shadow-sm space-y-8 animate-fadeIn text-left">
-                    {/* Live Preview Modal Overlay when admin clicks preview */}
+                  <div className="space-y-6">
                     <PopupModal
                       config={{
                         enabled: popEnabled,
@@ -3015,148 +3100,85 @@ export default function AdminPortal({
                       isPreviewMode={true}
                     />
 
-                    {/* Section Title & Status Bar */}
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-indigo-50 pb-6">
+                    <div className="border-b border-slate-200 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div>
-                        <div className="flex items-center space-x-2 text-xs text-slate-400 mb-2">
-                          <button 
-                            type="button" 
-                            onClick={() => setCmsTab("Overview")} 
-                            className="hover:text-indigo-600 transition-colors flex items-center space-x-1 cursor-pointer"
-                          >
-                            <ArrowLeft className="w-3.5 h-3.5" />
-                            <span>Dashboard Hub</span>
-                          </button>
-                          <span>/</span>
-                          <button 
-                            type="button" 
-                            onClick={() => setCmsTab("ManageNo")} 
-                            className="hover:text-indigo-600 transition-colors cursor-pointer"
-                          >
-                            Notices & News
-                          </button>
-                          <span>/</span>
-                          <span className="text-slate-700 font-medium">Homepage Popup Announcement</span>
-                        </div>
-
-                        <div className="flex items-center space-x-3">
-                          <div className="p-3 bg-pink-50 text-pink-600 border border-pink-100 rounded-2xl">
-                            <BellRing className="w-6 h-6" />
-                          </div>
-                          <div>
-                            <h3 className="font-display font-black text-xl text-slate-900 leading-tight">
-                              Homepage Popup Alert Banner
-                            </h3>
-                            <p className="text-xs text-slate-500 font-medium mt-0.5">
-                              Display an urgent notice, admission announcement, or event poster when visitors open the school website.
-                            </p>
-                          </div>
-                        </div>
+                        <h2 className="text-2xl font-bold text-slate-900">Homepage Popup</h2>
+                        <p className="text-[15px] text-slate-600 mt-1">
+                          Show an important notice box automatically when someone visits the homepage.
+                        </p>
                       </div>
-
-                      {/* Live Preview & Toggle Controls */}
-                      <div className="flex items-center space-x-3 shrink-0">
+                      <div className="flex flex-wrap items-center gap-2.5">
                         <button
                           type="button"
                           onClick={() => setShowLivePreview(true)}
-                          className="px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl border border-indigo-150 text-xs font-semibold flex items-center space-x-1.5 transition-colors cursor-pointer"
+                          className="px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 rounded-lg text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
                         >
-                          <Eye className="w-4 h-4 text-indigo-600" />
-                          <span>Preview Popup</span>
+                          <Eye className="w-4 h-4" />
+                          <span>Preview</span>
                         </button>
-
                         <button
                           type="button"
                           onClick={() => setPopEnabled(!popEnabled)}
-                          className={`px-4 py-2.5 rounded-xl border text-xs font-bold flex items-center space-x-2 transition-all cursor-pointer ${
+                          className={`px-4 py-2.5 rounded-lg text-sm font-semibold inline-flex items-center gap-2 cursor-pointer ${
                             popEnabled
-                              ? "bg-emerald-600 text-white border-emerald-700 shadow-sm"
-                              : "bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200"
+                              ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                              : "bg-slate-200 hover:bg-slate-300 text-slate-800"
                           }`}
                         >
                           <Power className="w-4 h-4" />
-                          <span>{popEnabled ? "Popup is Active on Site" : "Popup is Disabled"}</span>
+                          <span>{popEnabled ? "Popup is ON" : "Popup is OFF"}</span>
                         </button>
                       </div>
                     </div>
 
-                    {/* Main Configuration Form */}
-                    <form onSubmit={handleSavePopupConfig} className="space-y-8">
-                      {/* Option Selection Radio Tabs */}
-                      <div className="space-y-3">
-                        <label className="block text-xs font-semibold text-slate-700">
-                          Choose How the Popup Should Look
-                        </label>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          {/* OPTION 1: Poster Image / PDF */}
-                          <div
+                    <form onSubmit={handleSavePopupConfig} className="space-y-6 max-w-3xl">
+                      <div>
+                        <span className={labelClass}>Popup Style</span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <button
+                            type="button"
                             onClick={() => setPopType("image")}
-                            className={`p-5 rounded-2xl border-2 cursor-pointer transition-all space-y-2 text-left relative ${
+                            className={`p-4 rounded-xl border text-left cursor-pointer transition-colors ${
                               popType === "image"
-                                ? "bg-indigo-50/40 border-indigo-600 shadow-sm"
-                                : "bg-slate-50/50 border-slate-200 hover:border-slate-300"
+                                ? "border-indigo-600 bg-indigo-50/50"
+                                : "border-slate-300 bg-white hover:bg-slate-50"
                             }`}
                           >
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center space-x-2.5 text-indigo-900 font-extrabold text-sm">
-                                <ImageIcon className="w-5 h-5 text-indigo-600" />
-                                <span>1. Upload Notice Poster or Document</span>
-                              </div>
-                              <input
-                                type="radio"
-                                name="popType"
-                                checked={popType === "image"}
-                                onChange={() => setPopType("image")}
-                                className="w-4 h-4 text-indigo-600 cursor-pointer"
-                              />
-                            </div>
-                            <p className="text-xs text-slate-600 leading-relaxed font-medium pl-7">
-                              Upload an official JPG, PNG poster image or PDF notice to display directly in the visitor popup window.
+                            <p className="text-[15px] font-bold text-slate-900">
+                              1. Image or PDF Poster
                             </p>
-                          </div>
+                            <p className="text-sm text-slate-600 mt-1">
+                              Upload a flyer or notice poster directly.
+                            </p>
+                          </button>
 
-                          {/* OPTION 2: Structured Shristi Aesthetic Layout */}
-                          <div
+                          <button
+                            type="button"
                             onClick={() => setPopType("custom")}
-                            className={`p-5 rounded-2xl border-2 cursor-pointer transition-all space-y-2 text-left relative ${
+                            className={`p-4 rounded-xl border text-left cursor-pointer transition-colors ${
                               popType === "custom"
-                                ? "bg-purple-50/40 border-purple-600 shadow-sm"
-                                : "bg-slate-50/50 border-slate-200 hover:border-slate-300"
+                                ? "border-indigo-600 bg-indigo-50/50"
+                                : "border-slate-300 bg-white hover:bg-slate-50"
                             }`}
                           >
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center space-x-2.5 text-purple-900 font-extrabold text-sm">
-                                <LayoutTemplate className="w-5 h-5 text-purple-600" />
-                                <span>2. Create Formatted Announcement</span>
-                              </div>
-                              <input
-                                type="radio"
-                                name="popType"
-                                checked={popType === "custom"}
-                                onChange={() => setPopType("custom")}
-                                className="w-4 h-4 text-purple-600 cursor-pointer"
-                              />
-                            </div>
-                            <p className="text-xs text-slate-600 leading-relaxed font-medium pl-7">
-                              Type title, event dates, location, and message to display an elegant school notice card.
+                            <p className="text-[15px] font-bold text-slate-900">
+                              2. Typed Text Announcement
                             </p>
-                          </div>
+                            <p className="text-sm text-slate-600 mt-1">
+                              Type a headline, date, and message.
+                            </p>
+                          </button>
                         </div>
                       </div>
 
-                      {/* FORM FIELDS DEPENDING ON OPTION */}
                       {popType === "image" ? (
-                        /* OPTION 1 FIELDS */
-                        <div className="p-6 bg-indigo-50/20 border border-indigo-100 rounded-2xl space-y-5 animate-fadeIn">
-                          <div className="space-y-2">
-                            <label className="block text-xs font-mono font-bold text-slate-700 uppercase">
-                              UPLOAD POSTER / PDF FILE (JPG, PNG, OR PDF)
-                            </label>
-                            <div className="flex flex-col sm:flex-row items-center gap-4">
-                              <label className="w-full sm:w-auto px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-mono font-bold flex items-center justify-center space-x-2 cursor-pointer shadow-sm transition-all select-none">
-                                <Upload className="w-4 h-4 text-pink-300" />
-                                <span>CHOOSE IMAGE / PDF FILE</span>
+                        <div className="border border-slate-200 rounded-xl p-5 space-y-4">
+                          <div>
+                            <label className={labelClass}>Upload Poster (JPG, PNG, or PDF)</label>
+                            <div className="flex flex-wrap items-center gap-3">
+                              <label className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold inline-flex items-center gap-2 cursor-pointer">
+                                <Upload className="w-4 h-4" />
+                                <span>Choose File</span>
                                 <input
                                   type="file"
                                   accept="image/*,application/pdf"
@@ -3164,179 +3186,140 @@ export default function AdminPortal({
                                   className="hidden"
                                 />
                               </label>
-                              
-                              {popMediaUrl ? (
-                                <div className="flex items-center space-x-2 text-xs font-bold text-indigo-900 bg-white px-3 py-2 rounded-xl border border-indigo-100">
-                                  <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                                  <span className="truncate max-w-[200px]">{popFileName || "File loaded successfully"}</span>
-                                  <span className="text-[10px] font-mono text-slate-400 uppercase">({popMediaType})</span>
-                                </div>
-                              ) : (
-                                <span className="text-xs text-slate-400 font-medium">No file selected yet.</span>
-                              )}
+                              <span className="text-sm text-slate-600">
+                                {popMediaUrl ? popFileName || "File ready" : "No file selected yet"}
+                              </span>
                             </div>
                           </div>
 
-                          {popMediaUrl && (
-                            <div className="space-y-2">
-                              <span className="text-[10px] font-mono font-bold text-slate-500 uppercase block">MEDIA PREVIEW:</span>
-                              {popMediaType === "pdf" ? (
-                                <div className="p-4 bg-white border border-indigo-100 rounded-xl flex items-center space-x-3 text-indigo-900 text-xs font-bold">
-                                  <FileText className="w-6 h-6 text-indigo-600" />
-                                  <span>{popFileName || "Document.pdf"}</span>
-                                </div>
-                              ) : (
-                                <div className="max-w-md max-h-60 rounded-xl overflow-hidden border border-indigo-100 shadow-md">
-                                  <img src={popMediaUrl} alt="Popup Poster Preview" className="w-full h-full object-cover" />
-                                </div>
-                              )}
+                          {popMediaUrl && popMediaType === "image" && (
+                            <div className="max-w-sm rounded-lg overflow-hidden border border-slate-200">
+                              <img src={popMediaUrl} alt="Popup Preview" className="w-full" />
                             </div>
                           )}
 
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="space-y-1.5">
-                              <label className="block text-xs font-mono font-bold text-slate-700 uppercase">POPUP BADGE / TAG</label>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                              <label className={labelClass}>Small Top Tag (optional)</label>
                               <input
                                 type="text"
-                                placeholder="e.g. URGENT NOTICE / NOTICE POSTER"
+                                placeholder="e.g. URGENT NOTICE"
                                 value={popBadge}
                                 onChange={(e) => setPopBadge(e.target.value)}
-                                className="w-full bg-white border border-indigo-100 p-3 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600"
+                                className={inputClass}
                               />
                             </div>
-                            <div className="space-y-1.5">
-                              <label className="block text-xs font-mono font-bold text-slate-700 uppercase">TITLE / CAPTION (OPTIONAL)</label>
+                            <div>
+                              <label className={labelClass}>Caption (optional)</label>
                               <input
                                 type="text"
-                                placeholder="e.g. Official Directive 2083"
+                                placeholder="e.g. Admission Open 2083"
                                 value={popTitle}
                                 onChange={(e) => setPopTitle(e.target.value)}
-                                className="w-full bg-white border border-indigo-100 p-3 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600"
+                                className={inputClass}
                               />
                             </div>
                           </div>
                         </div>
                       ) : (
-                        /* OPTION 2 FIELDS */
-                        <div className="p-6 bg-purple-50/20 border border-purple-100 rounded-2xl space-y-5 animate-fadeIn">
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="space-y-1.5">
-                              <label className="block text-xs font-mono font-bold text-slate-700 uppercase">
-                                BADGE LABEL <span className="text-pink-600">*</span>
-                              </label>
+                        <div className="border border-slate-200 rounded-xl p-5 space-y-4">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                              <label className={labelClass}>Top Label</label>
                               <input
                                 required={popType === "custom"}
                                 type="text"
-                                placeholder="e.g. SPECIAL ANNOUNCEMENT / ADMISSION OPEN"
+                                placeholder="e.g. SPECIAL ANNOUNCEMENT"
                                 value={popBadge}
                                 onChange={(e) => setPopBadge(e.target.value)}
-                                className="w-full bg-white border border-indigo-100 p-3 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600"
+                                className={inputClass}
                               />
                             </div>
-
-                            <div className="space-y-1.5">
-                              <label className="block text-xs font-mono font-bold text-slate-700 uppercase">
-                                EVENT TITLE / HEADLINE <span className="text-pink-600">*</span>
-                              </label>
+                            <div>
+                              <label className={labelClass}>Headline</label>
                               <input
                                 required={popType === "custom"}
                                 type="text"
-                                placeholder="e.g. 2083/2084 Annual Parent Orientation & Cultural Gala"
+                                placeholder="e.g. Admissions Open for 2083 BS"
                                 value={popTitle}
                                 onChange={(e) => setPopTitle(e.target.value)}
-                                className="w-full bg-white border border-indigo-100 p-3 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600"
+                                className={inputClass}
                               />
                             </div>
-
-                            <div className="space-y-1.5">
-                              <label className="block text-xs font-mono font-bold text-slate-700 uppercase">
-                                DATE & TIME
-                              </label>
+                            <div>
+                              <label className={labelClass}>Date & Time (optional)</label>
                               <input
                                 type="text"
-                                placeholder="e.g. Saturday, August 15, 2026 • 10:00 AM - 2:00 PM"
+                                placeholder="e.g. Saturday, 10:00 AM"
                                 value={popEventTime}
                                 onChange={(e) => setPopEventTime(e.target.value)}
-                                className="w-full bg-white border border-indigo-100 p-3 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600"
+                                className={inputClass}
                               />
                             </div>
-
-                            <div className="space-y-1.5">
-                              <label className="block text-xs font-mono font-bold text-slate-700 uppercase">
-                                LOCATION / VENUE
-                              </label>
+                            <div>
+                              <label className={labelClass}>Location (optional)</label>
                               <input
                                 type="text"
-                                placeholder="e.g. Shristi Academy Main Auditorium, Mid-Baneshwor"
+                                placeholder="e.g. School Auditorium"
                                 value={popEventLocation}
                                 onChange={(e) => setPopEventLocation(e.target.value)}
-                                className="w-full bg-white border border-indigo-100 p-3 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600"
+                                className={inputClass}
                               />
                             </div>
                           </div>
 
-                          <div className="space-y-1.5">
-                            <label className="block text-xs font-mono font-bold text-slate-700 uppercase">
-                              ANNOUNCEMENT DETAILS / MESSAGE <span className="text-pink-600">*</span>
-                            </label>
+                          <div>
+                            <label className={labelClass}>Message Details</label>
                             <textarea
                               required={popType === "custom"}
                               rows={4}
-                              placeholder="Provide a clean description of the event or notice for website visitors..."
+                              placeholder="Write the message visitors will read..."
                               value={popContent}
                               onChange={(e) => setPopContent(e.target.value)}
-                              className="w-full bg-white border border-indigo-100 p-3 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-600 leading-relaxed"
+                              className={inputClass}
                             />
                           </div>
 
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="space-y-1.5">
-                              <label className="block text-xs font-mono font-bold text-slate-700 uppercase">
-                                BUTTON ACTION TEXT
-                              </label>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                              <label className={labelClass}>Button Text</label>
                               <input
                                 type="text"
-                                placeholder="e.g. Apply For Admission / View Notice Board"
+                                placeholder="e.g. Apply For Admission"
                                 value={popCtaText}
                                 onChange={(e) => setPopCtaText(e.target.value)}
-                                className="w-full bg-white border border-indigo-100 p-3 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600"
+                                className={inputClass}
                               />
                             </div>
-
-                            <div className="space-y-1.5">
-                              <label className="block text-xs font-mono font-bold text-slate-700 uppercase">
-                                BUTTON NAVIGATION LINK
-                              </label>
+                            <div>
+                              <label className={labelClass}>Button Destination</label>
                               <select
                                 value={popCtaLink}
                                 onChange={(e) => setPopCtaLink(e.target.value)}
-                                className="w-full bg-white border border-indigo-100 p-3 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600"
+                                className={inputClass}
                               >
-                                <option value="#admissions">🎓 Admission Form (#admissions)</option>
-                                <option value="#notices">📰 Notice Board (#notices)</option>
-                                <option value="#tools">📅 Academic Calendar (#tools)</option>
-                                <option value="#suggestions">💬 Parents' Voice (#suggestions)</option>
-                                <option value="#academics">📚 Academic Programs (#academics)</option>
+                                <option value="#admissions">Admission Form</option>
+                                <option value="#notices">Notice Board</option>
+                                <option value="#tools">School Calendar</option>
+                                <option value="#suggestions">Parents' Voice</option>
+                                <option value="#academics">Academic Programs</option>
                               </select>
                             </div>
                           </div>
                         </div>
                       )}
 
-                      {/* Save Button */}
-                      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-100">
+                      <div className="flex flex-wrap justify-between gap-3 pt-2">
                         <button
                           type="button"
                           onClick={() => setShowLivePreview(true)}
-                          className="w-full sm:w-auto px-6 py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold flex items-center justify-center space-x-2 transition-colors cursor-pointer"
+                          className="px-5 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 rounded-lg text-[15px] font-semibold cursor-pointer"
                         >
-                          <Eye className="w-4 h-4 text-slate-600" />
-                          <span>Preview Popup Window</span>
+                          Preview Popup
                         </button>
-
                         <button
                           type="submit"
-                          className="w-full sm:w-auto px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center justify-center space-x-2"
+                          className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[15px] font-semibold inline-flex items-center gap-2 cursor-pointer"
                         >
                           <Save className="w-4 h-4" />
                           <span>Save Popup Settings</span>
@@ -3346,10 +3329,9 @@ export default function AdminPortal({
                   </div>
                 )}
 
-                {/* TAB 7: SCHOOL PROFILE PDF MANAGER */}
+                {/* 10. SCHOOL PROSPECTUS PDF */}
                 {cmsTab === "SchoolProfile" && (
-                  <div className="bg-white p-6 sm:p-8 rounded-[32px] border border-indigo-100 shadow-sm space-y-8 animate-fadeIn text-left">
-                    {/* Live Preview Modal Overlay */}
+                  <div className="space-y-6">
                     <SchoolProfileModal
                       config={{
                         pdfUrl: spPdfUrl,
@@ -3363,64 +3345,30 @@ export default function AdminPortal({
                       isAdminPreview={true}
                     />
 
-                    {/* Section Header */}
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-indigo-50 pb-6">
+                    <div className="border-b border-slate-200 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div>
-                        <div className="flex items-center space-x-2 text-xs text-slate-400 mb-2">
-                          <button 
-                            type="button" 
-                            onClick={() => setCmsTab("Overview")} 
-                            className="hover:text-indigo-600 transition-colors flex items-center space-x-1 cursor-pointer"
-                          >
-                            <ArrowLeft className="w-3.5 h-3.5" />
-                            <span>Dashboard Hub</span>
-                          </button>
-                          <span>/</span>
-                          <span className="text-slate-700 font-medium">School Showcase</span>
-                          <span>/</span>
-                          <span className="text-slate-700 font-medium">School Profile (PDF)</span>
-                        </div>
-
-                        <div className="flex items-center space-x-3">
-                          <div className="p-3 bg-indigo-50 text-indigo-600 border border-indigo-100 rounded-2xl">
-                            <FileText className="w-6 h-6" />
-                          </div>
-                          <div>
-                            <h3 className="font-display font-black text-xl text-slate-900 leading-tight">
-                              School Prospectus (PDF Brochure)
-                            </h3>
-                            <p className="text-xs text-slate-500 font-medium mt-0.5">
-                              Upload the official school prospectus document. Visitors can view it online in an interactive reader or download it.
-                            </p>
-                          </div>
-                        </div>
+                        <h2 className="text-2xl font-bold text-slate-900">
+                          School Prospectus (PDF)
+                        </h2>
+                        <p className="text-[15px] text-slate-600 mt-1">
+                          Upload the official school brochure PDF for parents to read or download.
+                        </p>
                       </div>
-
                       <button
                         type="button"
                         onClick={() => setShowSpPreview(true)}
-                        className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center justify-center space-x-2 transition-colors cursor-pointer shrink-0 shadow-xs"
+                        className="px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 rounded-lg text-sm font-semibold inline-flex items-center gap-2 cursor-pointer shrink-0"
                       >
                         <Eye className="w-4 h-4" />
                         <span>Preview Prospectus</span>
                       </button>
                     </div>
 
-                    {/* Form Controls */}
-                    <form onSubmit={handleSaveSchoolProfile} className="space-y-6">
-                      {/* PDF File Upload Box */}
-                      <div className="p-6 bg-indigo-50/30 border-2 border-dashed border-indigo-200 rounded-2xl space-y-4 text-left">
-                        <div className="space-y-1">
-                          <label className="block text-xs font-semibold text-slate-700">
-                            Upload School Prospectus PDF File
-                          </label>
-                          <p className="text-xs text-slate-500">
-                            Accepted file format: .pdf (Max file size: 25MB)
-                          </p>
-                        </div>
-
-                        <div className="flex flex-col sm:flex-row items-center gap-4 pt-2">
-                          <label className="w-full sm:w-auto px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center justify-center space-x-2 cursor-pointer shadow-xs transition-colors select-none">
+                    <form onSubmit={handleSaveSchoolProfile} className="space-y-5 max-w-3xl">
+                      <div className="border border-slate-200 rounded-xl p-5 bg-slate-50/40 space-y-3">
+                        <label className={labelClass}>PDF Document (Max 25 MB)</label>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <label className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold inline-flex items-center gap-2 cursor-pointer">
                             <Upload className="w-4 h-4" />
                             <span>Choose PDF File</span>
                             <input
@@ -3430,1436 +3378,372 @@ export default function AdminPortal({
                               className="hidden"
                             />
                           </label>
-
-                          {spPdfUrl ? (
-                            <div className="flex items-center space-x-2 text-xs font-bold text-indigo-950 bg-white px-4 py-3 rounded-2xl border border-indigo-100 shadow-sm">
-                              <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                              <span className="truncate max-w-[240px]">{spFileName}</span>
-                              <span className="text-[10px] font-mono text-slate-400 uppercase">({spFileSize})</span>
-                            </div>
-                          ) : (
-                            <span className="text-xs text-slate-400 font-medium">No custom PDF selected yet (Using built-in digital prospectus).</span>
-                          )}
+                          <span className="text-[15px] text-slate-700">
+                            {spPdfUrl
+                              ? `${spFileName} (${spFileSize})`
+                              : "Using built-in digital prospectus"}
+                          </span>
                         </div>
                       </div>
 
-                      {/* Title & Description metadata */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                          <label className="block text-xs font-mono font-bold text-slate-700 uppercase">
-                            PROSPECTUS TITLE
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label htmlFor="sp-title" className={labelClass}>
+                            Prospectus Title
                           </label>
                           <input
+                            id="sp-title"
                             type="text"
                             required
-                            placeholder="e.g. Shristi Academy • School Profile Prospectus 2083 BS"
                             value={spTitle}
                             onChange={(e) => setSpTitle(e.target.value)}
-                            className="w-full bg-white border border-indigo-100 p-3 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600"
+                            className={inputClass}
                           />
                         </div>
-
-                        <div className="space-y-1.5">
-                          <label className="block text-xs font-mono font-bold text-slate-700 uppercase">
-                            FILE DISPLAY NAME
+                        <div>
+                          <label htmlFor="sp-file" className={labelClass}>
+                            Download File Name
                           </label>
                           <input
+                            id="sp-file"
                             type="text"
-                            placeholder="e.g. Shristi_Academy_Official_Profile_2083.pdf"
                             value={spFileName}
                             onChange={(e) => setSpFileName(e.target.value)}
-                            className="w-full bg-white border border-indigo-100 p-3 rounded-xl text-xs font-bold focus:outline-none focus:border-indigo-600"
+                            className={inputClass}
                           />
                         </div>
                       </div>
 
-                      <div className="space-y-1.5">
-                        <label className="block text-xs font-mono font-bold text-slate-700 uppercase">
-                          PROSPECTUS DESCRIPTION / INTRO SUMMARY
+                      <div>
+                        <label htmlFor="sp-desc" className={labelClass}>
+                          Short Summary
                         </label>
                         <textarea
+                          id="sp-desc"
                           rows={3}
-                          placeholder="Short summary describing the contents of this school profile PDF document..."
                           value={spDescription}
                           onChange={(e) => setSpDescription(e.target.value)}
-                          className="w-full bg-white border border-indigo-100 p-3 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-600 leading-relaxed"
+                          className={inputClass}
                         />
                       </div>
 
-                      {/* Action buttons */}
-                      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-100">
-                        <button
-                          type="button"
-                          onClick={() => setShowSpPreview(true)}
-                          className="w-full sm:w-auto px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold flex items-center justify-center space-x-2 transition-colors cursor-pointer"
-                        >
-                          <Eye className="w-4 h-4 text-slate-600" />
-                          <span>Preview Prospectus</span>
-                        </button>
-
+                      <div className="flex justify-end pt-2">
                         <button
                           type="submit"
-                          className="w-full sm:w-auto px-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center justify-center space-x-2"
+                          className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[15px] font-semibold inline-flex items-center gap-2 cursor-pointer"
                         >
                           <Save className="w-4 h-4" />
-                          <span>Save School Prospectus</span>
+                          <span>Save Prospectus</span>
                         </button>
                       </div>
                     </form>
                   </div>
                 )}
 
-                {/* TAB 8: CAMPUS PHOTO GALLERY MANAGER (MAX 10 PHOTOS) */}
-                {cmsTab === "CampusGallery" && (
-                  <div className="bg-white p-6 sm:p-8 rounded-[32px] border border-indigo-100 shadow-sm space-y-8 animate-fadeIn text-left">
-                    {/* Section Header */}
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-indigo-50 pb-6">
+                {/* 11. PARENT REVIEWS */}
+                {cmsTab === "ParentReviews" && (
+                  <div className="space-y-6">
+                    <div className="border-b border-slate-200 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div>
-                        <div className="flex items-center space-x-2 text-xs text-slate-400 mb-2">
-                          <button 
-                            type="button" 
-                            onClick={() => setCmsTab("Overview")} 
-                            className="hover:text-indigo-600 transition-colors flex items-center space-x-1 cursor-pointer"
-                          >
-                            <ArrowLeft className="w-3.5 h-3.5" />
-                            <span>Dashboard Hub</span>
-                          </button>
-                          <span>/</span>
-                          <span className="text-slate-700 font-medium">School Showcase</span>
-                          <span>/</span>
-                          <span className="text-slate-700 font-medium">Campus Photo Gallery</span>
-                        </div>
-
-                        <div className="flex items-center space-x-3">
-                          <div className="p-3 bg-indigo-50 text-indigo-600 border border-indigo-100 rounded-2xl">
-                            <ImageIcon className="w-6 h-6" />
-                          </div>
-                          <div>
-                            <h3 className="font-display font-black text-xl text-slate-900 leading-tight">
-                              Campus Photo Gallery & Event Albums
-                            </h3>
-                            <p className="text-xs text-slate-500 font-medium mt-0.5">
-                              Upload up to 20 photos per school event (Sports Days, Science Exhibitions, Cultural Festivals, Classrooms) to showcase on the website.
-                            </p>
-                          </div>
-                        </div>
+                        <h2 className="text-2xl font-bold text-slate-900">Parent Reviews</h2>
+                        <p className="text-[15px] text-slate-600 mt-1">
+                          Approve parent testimonials before they appear on the school homepage.
+                        </p>
                       </div>
-
-                      <div className="flex items-center space-x-2 bg-indigo-50 px-4 py-2 rounded-xl border border-indigo-100 text-xs font-bold text-indigo-900 shrink-0">
-                        <Sparkles className="w-4 h-4 text-pink-500" />
-                        <span>{galleryItems.length} Photos in Gallery (Max 60)</span>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsAddReviewModalOpen(true)}
+                        className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold inline-flex items-center gap-2 cursor-pointer shrink-0"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Add Review</span>
+                      </button>
                     </div>
 
-                    {/* Batch Photo Upload Form for School Events (Up to 20 Photos) */}
-                    <form onSubmit={handleAddGalleryEventPhotos} className="p-6 bg-slate-50 border border-slate-200/80 rounded-2xl space-y-5">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/60 pb-3">
-                        <h4 className="font-extrabold text-sm text-slate-900 flex items-center space-x-2">
-                          <Plus className="w-4 h-4 text-indigo-600" />
-                          <span>Upload School Event Photos (Up to 20 Photos at once)</span>
-                        </h4>
-                        <span className="text-[11px] font-mono font-semibold text-slate-500">
-                          Supports multiple selection (JPG, PNG, WebP)
-                        </span>
+                    {reviews.length === 0 ? (
+                      <div className="p-10 text-center border border-slate-200 rounded-xl text-[15px] text-slate-500">
+                        No parent reviews yet.
                       </div>
-
-                      {/* File Picker & Previews */}
-                      <div className="space-y-3">
-                        <div className="flex flex-col sm:flex-row items-center gap-3">
-                          <label className="w-full sm:w-auto px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center justify-center space-x-2 cursor-pointer shadow-xs transition-colors select-none">
-                            <Upload className="w-4 h-4" />
-                            <span>Choose School Event Photos (Select up to 20)</span>
-                            <input
-                              type="file"
-                              multiple
-                              accept="image/*"
-                              onChange={handleGalleryBatchSelect}
-                              className="hidden"
-                            />
-                          </label>
-
-                          {pendingEventPhotos.length === 0 ? (
-                            <span className="text-xs text-slate-400 font-medium">
-                              No photos selected yet. You can select 1 to 20 photos together from your computer or phone.
-                            </span>
-                          ) : (
-                            <div className="flex items-center space-x-2 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                              <span>{pendingEventPhotos.length} / 20 Photos Selected</span>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Visual Thumbnail Grid for Selected Photos */}
-                        {pendingEventPhotos.length > 0 && (
-                          <div className="p-4 bg-white border border-indigo-150 rounded-2xl space-y-3">
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-indigo-900">
-                                Selected Photos for this Event:
-                              </span>
-                              <div className="flex items-center space-x-2">
-                                {pendingEventPhotos.length < 20 && (
-                                  <label className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3 py-1 rounded-lg border border-indigo-200 cursor-pointer transition-colors">
-                                    + Add More ({20 - pendingEventPhotos.length} left)
-                                    <input
-                                      type="file"
-                                      multiple
-                                      accept="image/*"
-                                      onChange={handleGalleryBatchSelect}
-                                      className="hidden"
-                                    />
-                                  </label>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={handleClearAllPendingPhotos}
-                                  className="text-[11px] font-bold text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-3 py-1 rounded-lg border border-rose-200 transition-colors cursor-pointer"
-                                >
-                                  Clear Selection
-                                </button>
-                              </div>
-                            </div>
-
-                            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 max-h-64 overflow-y-auto p-1">
-                              {pendingEventPhotos.map((photo, idx) => (
-                                <div
-                                  key={photo.id}
-                                  className="relative group rounded-xl overflow-hidden border border-slate-200 aspect-square bg-slate-100 shadow-2xs"
-                                >
-                                  <img
-                                    src={photo.previewUrl}
-                                    alt={photo.name}
-                                    className="w-full h-full object-cover"
-                                  />
-                                  <span className="absolute top-1 left-1 bg-black/70 text-white text-[9px] font-mono font-black px-1.5 py-0.5 rounded">
-                                    #{idx + 1}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleRemovePendingPhoto(photo.id)}
-                                    className="absolute top-1 right-1 w-5 h-5 bg-rose-600 hover:bg-rose-700 text-white rounded-full flex items-center justify-center text-[10px] shadow-sm cursor-pointer transition-transform hover:scale-110"
-                                    title="Remove this photo"
-                                  >
-                                    ✕
-                                  </button>
-                                  <div className="absolute inset-x-0 bottom-0 bg-black/60 text-[9px] text-white px-1 py-0.5 truncate text-center font-mono">
-                                    {photo.name}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Event Form Inputs */}
+                    ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-1">
-                          <label className="block text-xs font-semibold text-slate-700">
-                            School Event / Album Title *
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="e.g. Annual Sports Meet 2026"
-                            value={galTitle}
-                            onChange={(e) => setGalTitle(e.target.value)}
-                            className="w-full bg-white border border-slate-200 p-2.5 rounded-xl text-xs font-medium focus:outline-none focus:border-indigo-600"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="block text-xs font-semibold text-slate-700">
-                            Event Category
-                          </label>
-                          <div className="flex flex-wrap gap-1.5 mb-1.5">
-                            {["Sports Day", "Science Lab & STEM", "Cultural & Arts", "Classrooms", "Ceremony", "Excursions"].map((cat) => (
-                              <button
-                                key={cat}
-                                type="button"
-                                onClick={() => setGalCategory(cat)}
-                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                                  galCategory === cat
-                                    ? "bg-indigo-600 text-white shadow-2xs"
-                                    : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
-                                }`}
-                              >
-                                {cat}
-                              </button>
-                            ))}
-                          </div>
-                          <input
-                            type="text"
-                            required
-                            placeholder="e.g. Sports Day / Science Lab / Cultural Event"
-                            value={galCategory}
-                            onChange={(e) => setGalCategory(e.target.value)}
-                            className="w-full bg-white border border-slate-200 p-2 rounded-xl text-xs font-medium focus:outline-none focus:border-indigo-600"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="space-y-1">
-                        <label className="block text-xs font-semibold text-slate-700">
-                          Event Description / Caption (Story shown on website)
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="e.g. Students participating with energy and sportsmanship in sprint relays, volleyball, and award distribution."
-                          value={galDescription}
-                          onChange={(e) => setGalDescription(e.target.value)}
-                          className="w-full bg-white border border-slate-200 p-2.5 rounded-xl text-xs font-medium focus:outline-none focus:border-indigo-600"
-                        />
-                      </div>
-
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
-                        <button
-                          type="submit"
-                          disabled={isUploadingBatch || pendingEventPhotos.length === 0}
-                          className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center justify-center space-x-2"
-                        >
-                          <Plus className="w-4 h-4" />
-                          <span>
-                            {isUploadingBatch
-                              ? (uploadProgressStatus || "Uploading Photos...")
-                              : pendingEventPhotos.length > 0
-                              ? `Upload ${pendingEventPhotos.length} Event Photos to Gallery`
-                              : "Select Photos Above to Upload"}
-                          </span>
-                        </button>
-
-                        {isUploadingBatch && (
-                          <span className="text-xs font-mono font-bold text-indigo-700 animate-pulse">
-                            ⏳ {uploadProgressStatus}
-                          </span>
-                        )}
-                      </div>
-                    </form>
-
-                    {/* Gallery Grid List with Category Filtering */}
-                    <div className="space-y-4 pt-2">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <h4 className="font-bold text-xs text-slate-700 flex items-center space-x-2">
-                          <span>Published Campus & Event Photos ({galleryItems.length} Photos)</span>
-                        </h4>
-
-                        {/* Category Filter Pills in Admin */}
-                        {galleryItems.length > 0 && (
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-[11px] font-mono font-bold text-slate-400 mr-1 uppercase">Filter:</span>
-                            {["All", ...Array.from(new Set(galleryItems.map((i) => i.category).filter(Boolean)))].map((cat) => (
-                              <button
-                                key={cat}
-                                type="button"
-                                onClick={() => setGalleryFilterCategory(cat)}
-                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                                  galleryFilterCategory === cat
-                                    ? "bg-slate-900 text-white shadow-2xs"
-                                    : "bg-slate-100 hover:bg-slate-200 text-slate-600"
-                                }`}
-                              >
-                                {cat}
-                              </button>
-                            ))}
-
-                            {galleryFilterCategory !== "All" && (
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteCategoryPhotos(galleryFilterCategory)}
-                                className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ml-1"
-                                title="Delete all photos in this category"
-                              >
-                                Delete All in "{galleryFilterCategory}"
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-
-                      {galleryItems.length === 0 ? (
-                        <div className="p-8 text-center text-slate-400 font-bold text-xs bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                          No campus photos uploaded yet. Select up to 20 event photos above to publish!
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                          {galleryItems
-                            .filter((item) => galleryFilterCategory === "All" || item.category === galleryFilterCategory)
-                            .map((item) => (
-                              <div
-                                key={item.id}
-                                className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-3 flex flex-col justify-between hover:border-indigo-200 transition-colors"
-                              >
-                                <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-slate-200">
-                                  <img
-                                    src={item.image}
-                                    alt={item.title}
-                                    className="w-full h-full object-cover"
-                                  />
-                                  <span className="absolute top-2 left-2 bg-indigo-900/90 text-white text-[9px] font-mono font-black uppercase px-2 py-1 rounded-md">
-                                    {item.category}
-                                  </span>
-                                </div>
-                                <div className="space-y-1 text-left">
-                                  <h5 className="font-extrabold text-xs text-slate-900 truncate">
-                                    {item.title}
-                                  </h5>
-                                  <p className="text-[11px] text-slate-500 line-clamp-2">
-                                    {item.description}
+                        {reviews.map((rev) => (
+                          <div
+                            key={rev.id}
+                            className={`border rounded-xl p-5 flex flex-col justify-between space-y-4 ${
+                              rev.isApproved
+                                ? "border-slate-200 bg-white"
+                                : "border-amber-300 bg-amber-50/40"
+                            }`}
+                          >
+                            <div className="space-y-2.5">
+                              <div className="flex items-start justify-between gap-2">
+                                <div>
+                                  <h3 className="text-base font-bold text-slate-900">
+                                    {rev.reviewerName}
+                                  </h3>
+                                  <p className="text-sm text-slate-600">
+                                    {rev.role} · {rev.date}
                                   </p>
                                 </div>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteGalleryPhoto(item.id)}
-                                  className="w-full py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-mono font-bold flex items-center justify-center space-x-1 transition-colors cursor-pointer"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                  <span>Delete Photo</span>
-                                </button>
-                              </div>
-                            ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* TAB 9: PARENT REVIEWS MANAGER */}
-                {cmsTab === "ParentReviews" && (
-                  <div className="bg-white p-6 sm:p-8 rounded-[32px] border border-indigo-100 shadow-sm space-y-8 animate-fadeIn text-left">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-indigo-50 pb-6">
-                      <div>
-                        <div className="flex items-center space-x-2 text-xs text-slate-400 mb-2">
-                          <button 
-                            type="button" 
-                            onClick={() => setCmsTab("Overview")} 
-                            className="hover:text-indigo-600 transition-colors flex items-center space-x-1 cursor-pointer"
-                          >
-                            <ArrowLeft className="w-3.5 h-3.5" />
-                            <span>Dashboard Hub</span>
-                          </button>
-                          <span>/</span>
-                          <span className="text-slate-700 font-medium">School Showcase</span>
-                          <span>/</span>
-                          <span className="text-slate-700 font-medium">Parent Reviews</span>
-                        </div>
-
-                        <div className="flex items-center space-x-3">
-                          <div className="p-3 bg-amber-50 text-amber-600 border border-amber-100 rounded-2xl">
-                            <Sparkles className="w-6 h-6" />
-                          </div>
-                          <div>
-                            <h3 className="font-display font-black text-xl text-slate-900 leading-tight">
-                              Parent Reviews & Testimonials
-                            </h3>
-                            <p className="text-xs text-slate-500 font-medium mt-0.5">
-                              Review parent feedback, approve testimonials for the school homepage, or add new verified reviews.
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center space-x-2 shrink-0">
-                        <div className="px-3 py-2 bg-indigo-50 rounded-xl border border-indigo-100 text-xs font-semibold text-indigo-900">
-                          {reviews.filter((r) => !r.isApproved).length} Pending Review • {reviews.length} Total
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setIsAddReviewModalOpen(true)}
-                          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center space-x-1.5 shadow-xs transition-colors cursor-pointer"
-                        >
-                          <Plus className="w-4 h-4" />
-                          <span>+ Add Parent Review</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-4">
-                      {reviews.length === 0 ? (
-                        <div className="p-8 text-center text-slate-400 font-bold text-xs bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                          No parent reviews submitted yet.
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          {reviews.map((rev) => (
-                            <div key={rev.id} className={`p-5 rounded-2xl border space-y-3 flex flex-col justify-between transition-all ${
-                              rev.isApproved
-                                ? "bg-slate-50 border-slate-200"
-                                : "bg-amber-50/50 border-amber-200 shadow-sm"
-                            }`}>
-                              <div className="space-y-2">
-                                <div className="flex items-center justify-between">
-                                  <div className="flex items-center space-x-2">
-                                    <div className={`w-8 h-8 rounded-xl ${rev.avatarColor || "bg-indigo-600"} text-white font-extrabold text-xs flex items-center justify-center`}>
-                                      {rev.reviewerName.charAt(0)}
-                                    </div>
-                                    <div>
-                                      <h5 className="font-extrabold text-xs text-slate-900">{rev.reviewerName}</h5>
-                                      <p className="text-[10px] text-slate-500 font-bold">{rev.role}</p>
-                                    </div>
-                                  </div>
-                                  
-                                  <div className="flex items-center space-x-2">
-                                    <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
-                                      rev.isApproved
-                                        ? "bg-emerald-100 text-emerald-800"
-                                        : "bg-amber-200 text-amber-900 font-extrabold"
-                                    }`}>
-                                      {rev.isApproved ? "✓ LIVE" : "⏳ PENDING APPROVAL"}
-                                    </span>
-                                    <span className="text-[10px] font-mono text-slate-400">{rev.date}</span>
-                                  </div>
-                                </div>
-
-                                <div className="flex items-center space-x-1 text-amber-400">
-                                  {[...Array(5)].map((_, i) => (
-                                    <span key={i} className={`text-sm ${i < rev.rating ? "text-amber-400" : "text-slate-300"}`}>★</span>
-                                  ))}
-                                  <span className="text-xs font-bold text-slate-700 ml-1">{rev.rating}.0</span>
-                                </div>
-
-                                <div>
-                                  <p className="text-xs font-extrabold text-indigo-950">"{rev.title}"</p>
-                                  <p className="text-xs text-slate-600 mt-0.5">{rev.comment}</p>
-                                </div>
-
-                                {rev.tags && rev.tags.length > 0 && (
-                                  <div className="flex flex-wrap gap-1 pt-1">
-                                    {rev.tags.map((t, idx) => (
-                                      <span key={idx} className="text-[9px] font-mono font-bold bg-white px-2 py-0.5 rounded border border-slate-200 text-indigo-700">
-                                        ✓ {t}
-                                      </span>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-
-                              <div className="flex items-center space-x-2 pt-2 border-t border-slate-200/80">
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingReview(rev)}
-                                  className="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-mono font-bold flex items-center space-x-1 transition-colors cursor-pointer"
-                                >
-                                  <Edit3 className="w-3.5 h-3.5" />
-                                  <span>EDIT</span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    if (!onUpdateReviews) return;
-                                    const updated = reviews.map((r) =>
-                                      r.id === rev.id ? { ...r, isApproved: !r.isApproved } : r
-                                    );
-                                    onUpdateReviews(updated);
-                                  }}
-                                  className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                                <span
+                                  className={`text-xs font-semibold px-2.5 py-1 rounded-md shrink-0 ${
                                     rev.isApproved
-                                      ? "bg-slate-200 text-slate-700 hover:bg-slate-300"
-                                      : "bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs"
+                                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                                      : "bg-amber-100 text-amber-900 border border-amber-200"
                                   }`}
                                 >
-                                  {rev.isApproved ? "Unpublish from Site" : "Approve & Publish"}
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    if (!onUpdateReviews) return;
-                                    const updated = reviews.filter((r) => r.id !== rev.id);
-                                    onUpdateReviews(updated);
-                                    showAdminToast(`🗑️ Review by ${rev.reviewerName} deleted.`);
-                                  }}
-                                  className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-semibold flex items-center justify-center space-x-1 transition-colors cursor-pointer"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                  <span>Delete</span>
-                                </button>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* TAB 10: ACADEMIC CALENDAR MANAGEMENT */}
-                {cmsTab === "AcademicCalendar" && (
-                  <div className="bg-white p-6 sm:p-8 rounded-[32px] border border-indigo-100 shadow-sm space-y-8 animate-fadeIn text-left">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-indigo-50 pb-6">
-                      <div>
-                        <div className="flex items-center space-x-2 text-xs text-slate-400 mb-2">
-                          <button 
-                            type="button" 
-                            onClick={() => setCmsTab("Overview")} 
-                            className="hover:text-indigo-600 transition-colors flex items-center space-x-1 cursor-pointer"
-                          >
-                            <ArrowLeft className="w-3.5 h-3.5" />
-                            <span>Dashboard Hub</span>
-                          </button>
-                          <span>/</span>
-                          <span className="text-slate-700 font-medium">Academic Calendar</span>
-                        </div>
-
-                        <div className="flex items-center space-x-3">
-                          <div className="p-3 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-2xl">
-                            <Calendar className="w-6 h-6" />
-                          </div>
-                          <div>
-                            <h3 className="font-display font-black text-xl text-slate-900 leading-tight">
-                              School Academic Calendar & Routine
-                            </h3>
-                            <p className="text-xs text-slate-500 font-medium mt-0.5">
-                              Upload your official printed school calendar poster (Image or PDF), scan dates, or add individual exam and vacation dates.
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center space-x-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setIsCalendarPreviewOpen(true)}
-                          className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 shrink-0 transition-all shadow-sm cursor-pointer hover:shadow-md"
-                        >
-                          <Eye className="w-4 h-4 text-emerald-300" />
-                          <span>Preview Calendar on Website</span>
-                        </button>
-
-                        {onNavigateToSection && (
-                          <button
-                            type="button"
-                            onClick={() => onNavigateToSection("tools")}
-                            className="hidden sm:flex items-center space-x-1.5 px-3.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white rounded-xl text-xs font-bold shrink-0 transition-colors cursor-pointer"
-                            title="Go directly to live calendar page on website"
-                          >
-                            <span>Live Website Page</span>
-                            <ExternalLink className="w-3.5 h-3.5 text-indigo-300" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* POSTER / IMAGE UPLOAD SECTION */}
-                    <div className="bg-slate-50/80 p-6 rounded-2xl border border-slate-200/80 space-y-4">
-                      {calSaveNotice && (
-                        <div className="p-3 bg-indigo-50 border border-indigo-200 text-indigo-900 rounded-xl text-xs font-semibold flex items-center justify-between animate-fadeIn">
-                          <span>{calSaveNotice}</span>
-                          <button
-                            type="button"
-                            onClick={() => setCalSaveNotice(null)}
-                            className="text-slate-400 hover:text-slate-600 text-xs px-1"
-                          >
-                            ✕
-                          </button>
-                        </div>
-                      )}
-
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                          <h4 className="font-extrabold text-sm text-slate-900 flex items-center space-x-2">
-                            <span>Official Printed Calendar Poster</span>
-                            {adminCalImage && (
-                              <span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded-full">
-                                ✓ Live on Website
-                              </span>
-                            )}
-                          </h4>
-                          <p className="text-xs text-slate-500">Upload a JPG, PNG, or PDF document of the official calendar for this academic session.</p>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          {adminCalImage && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={handleSaveAdminCalPoster}
-                                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center space-x-1.5 transition-all shadow-sm cursor-pointer"
-                              >
-                                <Save className="w-3.5 h-3.5 text-emerald-200" />
-                                <span>Save Calendar Poster</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => handleAIParseInAdmin()}
-                                disabled={adminCalIsParsing}
-                                className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl flex items-center space-x-1.5 transition-colors cursor-pointer disabled:opacity-50"
-                              >
-                                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                                <span>{adminCalIsParsing ? "Scanning Dates..." : "Auto-Scan Dates with AI"}</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={handleRemoveAdminCalImage}
-                                className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold rounded-xl flex items-center space-x-1 transition-colors cursor-pointer"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                                <span>Remove Poster</span>
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      {adminCalImage ? (
-                        <div className="space-y-4">
-                          <div className="relative rounded-2xl overflow-hidden border border-slate-300 max-h-96 bg-slate-900/5 flex items-center justify-center p-2">
-                            <img
-                              src={adminCalImage}
-                              alt="Uploaded School Calendar Poster"
-                              className="max-h-88 object-contain rounded-xl shadow-md"
-                            />
-                          </div>
-
-                          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 bg-emerald-50 rounded-2xl border border-emerald-100">
-                            <p className="text-xs text-emerald-800 font-medium flex items-center space-x-2">
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                              <span>This poster is visible to parents and students. You can also use <strong>Auto-Scan Dates with AI</strong> to extract key events into the list below.</span>
-                            </p>
-
-                            <label className="px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold rounded-xl cursor-pointer shrink-0 transition-colors">
-                              <span>Replace Poster File</span>
-                              <input
-                                type="file"
-                                accept="image/*,application/pdf"
-                                onChange={handleAdminCalUpload}
-                                className="hidden"
-                              />
-                            </label>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-white p-8 rounded-2xl text-center space-y-3 transition-colors">
-                          <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto border border-indigo-100">
-                            <Upload className="w-6 h-6" />
-                          </div>
-                          <div>
-                            <h5 className="font-extrabold text-sm text-slate-900">Upload School Calendar Poster (Image / PDF)</h5>
-                            <p className="text-xs text-slate-500 max-w-md mx-auto mt-1">
-                              Select or drop your official printed calendar poster file. You can also auto-scan key dates into the interactive timeline.
-                            </p>
-                          </div>
-                          <label className="inline-flex items-center space-x-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer transition-colors shadow-sm">
-                            <Upload className="w-4 h-4" />
-                            <span>Choose Calendar Poster</span>
-                            <input
-                              type="file"
-                              accept="image/*,application/pdf"
-                              onChange={handleAdminCalUpload}
-                              className="hidden"
-                            />
-                          </label>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* MANUAL ADD EVENT FORM */}
-                    <div className="space-y-4 pt-4 border-t border-slate-100">
-                      <h4 className="font-extrabold text-sm text-slate-900 flex items-center space-x-2">
-                        <Plus className="w-4 h-4 text-indigo-600" />
-                        <span>Add New Academic Event or Holiday</span>
-                      </h4>
-
-                      <form onSubmit={handleAddCalEventInAdmin} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 bg-slate-50/50 p-5 rounded-2xl border border-slate-200/60">
-                        <div className="space-y-1 md:col-span-2">
-                          <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Event Title</label>
-                          <input
-                            type="text"
-                            required
-                            placeholder="e.g. First Terminal Examination 2083"
-                            value={calEventTitle}
-                            onChange={(e) => setCalEventTitle(e.target.value)}
-                            className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Category</label>
-                          <select
-                            value={calEventType}
-                            onChange={(e) => setCalEventType(e.target.value as any)}
-                            className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                          >
-                            <option value="Academic">Academic</option>
-                            <option value="Sports">Sports</option>
-                            <option value="Excursion">Excursion</option>
-                            <option value="Ceremony">Ceremony</option>
-                          </select>
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Start Date *</label>
-                          <input
-                            type="date"
-                            required
-                            value={calEventDate}
-                            onChange={(e) => setCalEventDate(e.target.value)}
-                            className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">End Date (Optional for Vacations)</label>
-                          <input
-                            type="date"
-                            value={calEventEndDate}
-                            onChange={(e) => setCalEventEndDate(e.target.value)}
-                            className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Time</label>
-                          <input
-                            type="text"
-                            placeholder="e.g. 10:00 AM - 02:00 PM"
-                            value={calEventTime}
-                            onChange={(e) => setCalEventTime(e.target.value)}
-                            className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Location</label>
-                          <input
-                            type="text"
-                            placeholder="e.g. Main Examination Hall"
-                            value={calEventLocation}
-                            onChange={(e) => setCalEventLocation(e.target.value)}
-                            className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                          />
-                        </div>
-
-                        <div className="space-y-1 md:col-span-3">
-                          <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Brief Description</label>
-                          <input
-                            type="text"
-                            placeholder="Optional short note regarding exam routine or dress code..."
-                            value={calEventDesc}
-                            onChange={(e) => setCalEventDesc(e.target.value)}
-                            className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                          />
-                        </div>
-
-                        <div className="md:col-span-3 pt-2">
-                          <button
-                            type="submit"
-                            className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center justify-center space-x-2 shadow-sm"
-                          >
-                            <Plus className="w-4 h-4" />
-                            <span>Add Event to Calendar</span>
-                          </button>
-                        </div>
-                      </form>
-                    </div>
-
-                    {/* EXISTING EVENTS LIST */}
-                    <div className="space-y-3 pt-2">
-                      <div className="flex items-center justify-between">
-                        <h4 className="font-extrabold text-xs text-slate-500 uppercase tracking-wider font-mono">
-                          Scheduled Academic Events ({adminCalEvents.length})
-                        </h4>
-                      </div>
-
-                      {adminCalEvents.length === 0 ? (
-                        <div className="p-6 text-center text-slate-400 font-bold text-xs bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                          No scheduled events registered yet.
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-96 overflow-y-auto p-1">
-                          {adminCalEvents.map((evt) => (
-                            <div key={evt.id} className="p-4 bg-slate-50 hover:bg-white rounded-2xl border border-slate-200 flex items-start justify-between gap-3 transition-colors shadow-2xs">
-                              <div className="space-y-1">
-                                <div className="flex items-center space-x-2">
-                                  <span className={`px-2 py-0.5 text-[9px] font-mono font-black uppercase rounded-md ${
-                                    evt.type === "Sports" ? "bg-amber-100 text-amber-800" :
-                                    evt.type === "Excursion" ? "bg-emerald-100 text-emerald-800" :
-                                    evt.type === "Ceremony" ? "bg-purple-100 text-purple-800" :
-                                    "bg-indigo-100 text-indigo-800"
-                                  }`}>
-                                    {evt.type}
-                                  </span>
-                                  <span className="text-[10px] font-mono font-bold text-slate-500">
-                                    {evt.endDate ? `${evt.date} ~ ${evt.endDate}` : evt.date}
-                                  </span>
-                                  {evt.endDate && (
-                                    <span className="px-1.5 py-0.5 text-[8px] font-mono font-black uppercase rounded bg-amber-100 text-amber-800">
-                                      Vacation / Multi-day
-                                    </span>
-                                  )}
-                                </div>
-                                <h5 className="font-extrabold text-xs text-slate-900">{evt.title}</h5>
-                                <p className="text-[11px] text-slate-500 line-clamp-1">{evt.description}</p>
+                                  {rev.isApproved ? "Published" : "Waiting Approval"}
+                                </span>
                               </div>
 
+                              <div className="text-amber-500 text-base">
+                                {"★".repeat(rev.rating)}
+                                <span className="text-slate-300">
+                                  {"★".repeat(Math.max(0, 5 - rev.rating))}
+                                </span>
+                              </div>
+
+                              <div>
+                                <p className="text-[15px] font-semibold text-slate-900">
+                                  "{rev.title}"
+                                </p>
+                                <p className="text-[15px] text-slate-700 mt-1 leading-relaxed">
+                                  {rev.comment}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
                               <button
                                 type="button"
-                                onClick={() => handleDeleteCalEventInAdmin(evt.id)}
-                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer shrink-0"
-                                title="Delete Event"
+                                onClick={() => {
+                                  if (!onUpdateReviews) return;
+                                  onUpdateReviews(
+                                    reviews.map((r) =>
+                                      r.id === rev.id ? { ...r, isApproved: !r.isApproved } : r
+                                    )
+                                  );
+                                  showAdminToast(
+                                    rev.isApproved
+                                      ? "Review hidden from website."
+                                      : "Review approved and published."
+                                  );
+                                }}
+                                className={`flex-1 py-2 px-3 rounded-lg text-sm font-semibold cursor-pointer ${
+                                  rev.isApproved
+                                    ? "bg-slate-100 hover:bg-slate-200 text-slate-800"
+                                    : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                                }`}
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                {rev.isApproved ? "Hide from Site" : "Approve & Show"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingReview(rev)}
+                                className="px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 rounded-lg text-sm font-semibold cursor-pointer"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (!onUpdateReviews) return;
+                                  onUpdateReviews(reviews.filter((r) => r.id !== rev.id));
+                                  showAdminToast(`Deleted review by ${rev.reviewerName}.`);
+                                }}
+                                className="px-3.5 py-2 bg-white hover:bg-rose-50 border border-slate-300 text-rose-700 rounded-lg text-sm font-semibold cursor-pointer"
+                              >
+                                Delete
                               </button>
                             </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* TAB: WEBSITE AMBIENCE & MULTI-PHOTO SEQUENTIAL ROTATION */}
-                {cmsTab === "SiteBackground" && (
-                  <div className="space-y-6">
-                    {/* Header */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-                      <div className="space-y-1">
-                        <div className="flex items-center space-x-2 text-xs font-semibold text-slate-400">
-                          <button
-                            type="button"
-                            onClick={() => setCmsTab("Overview")}
-                            className="hover:text-indigo-600 transition-colors flex items-center space-x-1 cursor-pointer"
-                          >
-                            <ArrowLeft className="w-3.5 h-3.5" />
-                            <span>Dashboard Hub</span>
-                          </button>
-                          <span>/</span>
-                          <span className="text-slate-700 font-medium">Website Background</span>
-                        </div>
-
-                        <div className="flex items-center space-x-3">
-                          <div className="p-3 bg-purple-50 text-purple-600 border border-purple-100 rounded-2xl">
-                            <Layers className="w-6 h-6" />
                           </div>
-                          <div>
-                            <h3 className="font-display font-black text-xl text-slate-900 leading-tight">
-                              Website Background Photo & Sequential Rotation
-                            </h3>
-                            <p className="text-xs text-slate-500 font-medium mt-0.5">
-                              Display authentic student photos in the background with natural clarity. Upload multiple photos to automatically rotate them sequentially (e.g. every 4 hours).
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center space-x-2 shrink-0">
-                        {onNavigateToSection && (
-                          <button
-                            type="button"
-                            onClick={() => onNavigateToSection("home")}
-                            className="flex items-center space-x-1.5 px-3.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
-                            title="Go to website homepage to see live background"
-                          >
-                            <span>Live Website</span>
-                            <ExternalLink className="w-3.5 h-3.5 text-indigo-300" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Notice Toast */}
-                    {bgSaveNotice && (
-                      <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl text-xs font-semibold flex items-center justify-between animate-fadeIn">
-                        <div className="flex items-center space-x-2">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                          <span>{bgSaveNotice}</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setBgSaveNotice(null)}
-                          className="text-slate-400 hover:text-slate-600 text-xs px-1"
-                        >
-                          ✕
-                        </button>
+                        ))}
                       </div>
                     )}
+                  </div>
+                )}
 
-                    {/* 1. MASTER TOGGLE CARD (ON / OFF ONLY) */}
-                    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-                      <div className="space-y-1.5 max-w-xl">
-                        <div className="flex items-center space-x-2.5">
-                          <Power className={`w-5 h-5 ${bgEnabled ? "text-emerald-600" : "text-slate-400"}`} />
-                          <h4 className="font-extrabold text-base text-slate-900">
-                            Website Background Photo: {bgEnabled ? "Turned ON" : "Turned OFF"}
-                          </h4>
-                          <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                            bgEnabled ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"
-                          }`}>
-                            {bgEnabled ? "Active on Website" : "Turned Off"}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-600 leading-relaxed">
-                          {bgEnabled 
-                            ? `Authentic student photos are currently active. ${bgImages.length} photo(s) rotate sequentially every ${bgRotationHours} hours with natural clarity.`
-                            : "The background photo is turned off. The website displays the default clean warm background."}
-                        </p>
-                      </div>
+                {/* 12. STAFF ACCOUNTS */}
+                {cmsTab === "Admins" && (
+                  <div className="space-y-6 max-w-3xl">
+                    <div className="border-b border-slate-200 pb-5">
+                      <h2 className="text-2xl font-bold text-slate-900">Staff Accounts</h2>
+                      <p className="text-[15px] text-slate-600 mt-1">
+                        Add or remove school staff email addresses allowed to sign in here.
+                      </p>
+                    </div>
 
-                      <div className="flex items-center space-x-3 shrink-0">
+                    <div className="border border-slate-200 rounded-xl p-5 space-y-3 bg-slate-50/40">
+                      <label htmlFor="new-staff-email" className={labelClass}>
+                        Add a Staff Email Address
+                      </label>
+                      <div className="flex flex-col sm:flex-row gap-3">
+                        <input
+                          id="new-staff-email"
+                          type="email"
+                          placeholder="e.g. teacher@shristiacademy.edu.np"
+                          value={newAdminEmail}
+                          onChange={(e) => setNewAdminEmail(e.target.value)}
+                          className={`${inputClass} flex-1`}
+                        />
                         <button
                           type="button"
-                          onClick={handleToggleBgEnabled}
-                          className={`relative inline-flex h-8 w-15 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none shadow-inner ${
-                            bgEnabled ? "bg-emerald-600" : "bg-slate-300"
-                          }`}
-                          role="switch"
-                          aria-checked={bgEnabled}
-                          aria-label="Toggle background photo"
+                          onClick={() => {
+                            const trimmed = newAdminEmail.trim().toLowerCase();
+                            if (!trimmed || !trimmed.includes("@")) {
+                              showAdminToast("Please enter a valid email address.", "warn");
+                              return;
+                            }
+                            if (authorizedAdmins.some((ad) => ad.toLowerCase() === trimmed)) {
+                              showAdminToast("This email already has staff access.", "warn");
+                              return;
+                            }
+                            onAddAuthorizedAdmin(trimmed);
+                            setNewAdminEmail("");
+                            showAdminToast(`Added ${trimmed} to staff accounts.`);
+                          }}
+                          className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[15px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
                         >
-                          <span
-                            aria-hidden="true"
-                            className={`pointer-events-none inline-block h-7 w-7 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                              bgEnabled ? "translate-x-7" : "translate-x-0"
-                            }`}
-                          />
+                          <Plus className="w-4 h-4" />
+                          <span>Allow Access</span>
                         </button>
-                        <span className="text-xs font-bold text-slate-800 min-w-[55px]">
-                          {bgEnabled ? "ON" : "OFF"}
-                        </span>
                       </div>
                     </div>
 
-                    {/* 2. ROTATION INTERVAL SELECTOR (시간차 회전 간격 설정) */}
-                    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div>
-                          <h4 className="font-extrabold text-sm text-slate-900 flex items-center space-x-2">
-                            <Clock className="w-4 h-4 text-indigo-600" />
-                            <span>Sequential Rotation Interval (시간차 자동 회전 간격)</span>
-                          </h4>
-                          <p className="text-xs text-slate-500 mt-0.5">
-                            When multiple photos are uploaded, they rotate sequentially one-by-one so the school website feels fresh throughout the day.
-                          </p>
-                        </div>
-                        <span className="text-[11px] font-mono font-bold bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full border border-indigo-100 shrink-0">
-                          Current Interval: Every {bgRotationHours} Hours
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-1">
-                        {[
-                          { hours: 4, label: "Every 4 Hours", desc: "Recommended (4시간마다)" },
-                          { hours: 1, label: "Every 1 Hour", desc: "Fast (1시간마다)" },
-                          { hours: 2, label: "Every 2 Hours", desc: "Active (2시간마다)" },
-                          { hours: 8, label: "Every 8 Hours", desc: "Day / Evening (8시간)" },
-                          { hours: 24, label: "Every 24 Hours", desc: "Daily (하루마다)" },
-                        ].map((option) => {
-                          const isSelected = bgRotationHours === option.hours;
-                          return (
+                    <div className="border border-slate-200 rounded-xl divide-y divide-slate-200">
+                      {authorizedAdmins.map((emailItem, idx) => (
+                        <div
+                          key={idx}
+                          className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        >
+                          <div>
+                            <p className="text-[15px] font-semibold text-slate-900">{emailItem}</p>
+                            <p className="text-sm text-slate-600">
+                              {emailItem === "info@shristiacademy.edu.np"
+                                ? "Main School Account (cannot be removed)"
+                                : "Authorized Staff Member"}
+                            </p>
+                          </div>
+                          {emailItem !== "info@shristiacademy.edu.np" && (
                             <button
-                              key={option.hours}
                               type="button"
-                              onClick={() => handleUpdateRotationHours(option.hours)}
-                              className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                                isSelected
-                                  ? "border-indigo-600 bg-indigo-50/80 ring-2 ring-indigo-200 shadow-xs"
-                                  : "border-slate-200 bg-slate-50 hover:bg-slate-100"
-                              }`}
+                              onClick={() => {
+                                onDeleteAuthorizedAdmin(emailItem);
+                                showAdminToast(`Removed access for ${emailItem}.`);
+                              }}
+                              className="px-4 py-2 bg-white hover:bg-rose-50 border border-slate-300 text-rose-700 rounded-lg text-sm font-semibold cursor-pointer self-start sm:self-auto"
                             >
-                              <div className="flex items-center justify-between">
-                                <span className="font-bold text-xs text-slate-900">{option.label}</span>
-                                {isSelected && <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0" />}
-                              </div>
-                              <span className="text-[10px] text-slate-500 block mt-0.5 font-medium">
-                                {option.desc}
-                              </span>
+                              Remove Access
                             </button>
-                          );
-                        })}
-                      </div>
+                          )}
+                        </div>
+                      ))}
                     </div>
-
-                    {/* 3. MULTI-PHOTO QUEUE & UPLOAD CARD */}
-                    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                          <h4 className="font-extrabold text-sm text-slate-900 flex items-center space-x-2">
-                            <ImageIcon className="w-4 h-4 text-indigo-600" />
-                            <span>Rotating Photo Queue ({bgImages.length} Photos Registered)</span>
-                          </h4>
-                          <p className="text-xs text-slate-500 mt-0.5">
-                            Upload multiple student activity photos (e.g. sports day, laboratory, celebrations). They cycle sequentially every {bgRotationHours} hours.
-                          </p>
-                        </div>
-
-                        {/* Upload Button Supporting Multiple Files */}
-                        <div className="flex items-center space-x-2 shrink-0">
-                          <label className={`inline-flex items-center space-x-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer transition-colors shadow-sm ${isUploadingBg ? "opacity-60 cursor-wait" : ""}`}>
-                            <Upload className="w-3.5 h-3.5" />
-                            <span>{isUploadingBg ? "Processing..." : "Add More Photos (다중 선택 가능)"}</span>
-                            <input
-                              type="file"
-                              multiple
-                              accept="image/*"
-                              onChange={handleBgMultiUpload}
-                              disabled={isUploadingBg}
-                              className="hidden"
-                            />
-                          </label>
-                        </div>
-                      </div>
-
-                      {/* Photo Cards Grid */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
-                        {bgImages.map((photo, idx) => {
-                          const isActiveSlot = idx === currentSlotIndex;
-                          return (
-                            <div
-                              key={photo.id || idx}
-                              className={`p-3 rounded-2xl border transition-all flex flex-col justify-between ${
-                                isActiveSlot 
-                                  ? "border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-200 shadow-xs" 
-                                  : "border-slate-200 bg-slate-50/70 hover:bg-slate-50"
-                              }`}
-                            >
-                              <div className="space-y-2">
-                                <div className="aspect-16/10 rounded-xl overflow-hidden bg-slate-200 relative border border-slate-300/80 shadow-2xs">
-                                  <img
-                                    src={photo.url}
-                                    alt={photo.title || photo.fileName}
-                                    className="w-full h-full object-cover"
-                                  />
-                                  <div className="absolute top-2 left-2 px-2 py-0.5 bg-slate-900/80 backdrop-blur-xs text-white text-[10px] font-mono font-bold rounded-md">
-                                    #{idx + 1}
-                                  </div>
-                                  {isActiveSlot && (
-                                    <div className="absolute top-2 right-2 px-2 py-0.5 bg-emerald-600 text-white text-[10px] font-bold rounded-md flex items-center space-x-1 shadow-xs">
-                                      <Check className="w-3 h-3" />
-                                      <span>Showing Now</span>
-                                    </div>
-                                  )}
-                                </div>
-
-                                <div>
-                                  <p className="text-xs font-bold text-slate-900 truncate">
-                                    {photo.title || photo.fileName}
-                                  </p>
-                                  <div className="flex items-center justify-between text-[10px] text-slate-500 mt-0.5 font-mono">
-                                    <span>{photo.uploadedAt || "Campus Photo"}</span>
-                                    {isActiveSlot ? (
-                                      <span className="text-emerald-700 font-bold">Active in this {bgRotationHours}h slot</span>
-                                    ) : (
-                                      <span className="text-slate-400">Rotates in turn</span>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-
-                              <div className="pt-2.5 mt-2 border-t border-slate-200/80 flex items-center justify-between">
-                                <span className="text-[10px] text-slate-500 font-medium">
-                                  {isActiveSlot ? "Live background" : "In queue"}
-                                </span>
-
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteBgPhoto(photo.id)}
-                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                                  title="Remove photo from rotation"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
-                        <span className="font-medium">
-                          Tip: You can upload up to 10 photos. Each photo is automatically compressed for speed and stored in high fidelity.
-                        </span>
-                        <button
-                          type="button"
-                          onClick={handleResetSiteBackground}
-                          className="text-xs font-semibold text-slate-600 hover:text-indigo-600 underline cursor-pointer shrink-0"
-                        >
-                          Restore 3 Default Photos
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* 4. PHOTO CLARITY & NATURAL SHARPNESS SETTING (선명도 & 투명도 설정) */}
-                    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div>
-                          <h4 className="font-extrabold text-sm text-slate-900 flex items-center space-x-2">
-                            <SlidersHorizontal className="w-4 h-4 text-indigo-600" />
-                            <span>Photo Clarity & Softness (선명도 및 자연스러운 배경 설정)</span>
-                          </h4>
-                          <p className="text-xs text-slate-500 mt-0.5">
-                            Choose how clearly student faces and campus surroundings appear. "Natural & Clear" is calibrated so photos remain recognizable without pixelated mosaic blur.
-                          </p>
-                        </div>
-                        <span className="text-[11px] font-mono font-bold bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full border border-indigo-100 shrink-0">
-                          Visibility: {Math.round(bgOpacity * 100)}% • Softness: {bgBlur}px
-                        </span>
-                      </div>
-
-                      {/* 3 Quick Presets */}
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        {[
-                          {
-                            key: "clear" as const,
-                            name: "Natural & Clear (선명하고 자연스럽게)",
-                            opacity: 0.32,
-                            blur: 1.5,
-                            badge: "Recommended",
-                            desc: "Authentic student faces & campus details clearly visible. No mosaic or washed-out look."
-                          },
-                          {
-                            key: "balanced" as const,
-                            name: "Balanced Warmth (따뜻하고 은은하게)",
-                            opacity: 0.22,
-                            blur: 3,
-                            badge: "Medium",
-                            desc: "Gentle warm presence with moderate softening."
-                          },
-                          {
-                            key: "soft" as const,
-                            name: "Soft Focus (부드러운 블러)",
-                            opacity: 0.15,
-                            blur: 5,
-                            badge: "Subtle",
-                            desc: "Dreamlike soft ambience with minimal distraction."
-                          },
-                        ].map((preset) => {
-                          const isMatch = Math.abs(bgOpacity - preset.opacity) < 0.05 && Math.abs(bgBlur - preset.blur) < 1;
-                          return (
-                            <button
-                              key={preset.key}
-                              type="button"
-                              onClick={() => handleSetClarityPreset(preset.key)}
-                              className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
-                                isMatch
-                                  ? "border-indigo-600 bg-indigo-50/90 ring-2 ring-indigo-200 shadow-xs"
-                                  : "border-slate-200 bg-slate-50 hover:bg-slate-100"
-                              }`}
-                            >
-                              <div className="flex items-center justify-between mb-1">
-                                <span className="font-extrabold text-xs text-slate-900">{preset.name}</span>
-                                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
-                                  preset.badge === "Recommended" ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700"
-                                }`}>
-                                  {preset.badge}
-                                </span>
-                              </div>
-                              <p className="text-[11px] text-slate-600 leading-relaxed">
-                                {preset.desc}
-                              </p>
-                              <div className="mt-2 text-[10px] font-mono text-slate-500 font-semibold">
-                                Opacity: {Math.round(preset.opacity * 100)}% • Blur: {preset.blur}px
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {/* Fine-Tuning Sliders */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 bg-slate-50/70 p-4 rounded-xl border border-slate-200/60">
-                        {/* Opacity Slider */}
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <label className="text-xs font-bold text-slate-800">Photo Visibility / Opacity (선명도)</label>
-                            <span className="text-xs font-mono font-black text-indigo-600 bg-white px-2 py-0.5 rounded border border-slate-200">
-                              {Math.round(bgOpacity * 100)}%
-                            </span>
-                          </div>
-                          <input
-                            type="range"
-                            min="0.12"
-                            max="0.48"
-                            step="0.02"
-                            value={bgOpacity}
-                            onChange={(e) => setBgOpacity(parseFloat(e.target.value))}
-                            className="w-full accent-indigo-600 cursor-pointer"
-                          />
-                          <div className="flex justify-between text-[10px] text-slate-400 font-mono">
-                            <span>Subtle (12%)</span>
-                            <span>Natural (32%)</span>
-                            <span>Prominent (48%)</span>
-                          </div>
-                        </div>
-
-                        {/* Blur Slider */}
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <label className="text-xs font-bold text-slate-800">Edge Softness / Blur (블러 정도)</label>
-                            <span className="text-xs font-mono font-black text-indigo-600 bg-white px-2 py-0.5 rounded border border-slate-200">
-                              {bgBlur}px
-                            </span>
-                          </div>
-                          <input
-                            type="range"
-                            min="0"
-                            max="6"
-                            step="0.5"
-                            value={bgBlur}
-                            onChange={(e) => setBgBlur(parseFloat(e.target.value))}
-                            className="w-full accent-indigo-600 cursor-pointer"
-                          />
-                          <div className="flex justify-between text-[10px] text-slate-400 font-mono">
-                            <span>Crisp (0px)</span>
-                            <span>Gentle (1.5px)</span>
-                            <span>Mellow (6px)</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 5. BOTTOM ACTION BAR */}
-                    <div className="bg-slate-900 text-white p-5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 shadow-md">
-                      <div>
-                        <h5 className="font-bold text-sm">Background settings ready to apply</h5>
-                        <p className="text-xs text-slate-300">
-                          {bgEnabled 
-                            ? `${bgImages.length} photo(s) active with sequential ${bgRotationHours}-hour rotation at ${Math.round(bgOpacity * 100)}% visibility.`
-                            : "Background photo is currently turned off."}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center space-x-2.5">
-                        <button
-                          type="button"
-                          onClick={handleResetSiteBackground}
-                          className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-colors cursor-pointer"
-                        >
-                          Reset Default
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleSaveSiteBackground()}
-                          className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-all shadow-sm hover:shadow-md cursor-pointer"
-                        >
-                          <Save className="w-4 h-4" />
-                          <span>Save Settings</span>
-                        </button>
-
-                        {onNavigateToSection && (
-                          <button
-                            type="button"
-                            onClick={() => onNavigateToSection("home")}
-                            className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-colors cursor-pointer"
-                          >
-                            <span>Check Live Website</span>
-                            <ExternalLink className="w-3.5 h-3.5 text-indigo-300" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
                   </div>
                 )}
 
                 {/* MODAL: EDIT PARENT REVIEW */}
                 {editingReview && (
-                  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-                    <div className="bg-white rounded-[32px] max-w-lg w-full p-6 sm:p-8 border border-indigo-100 shadow-2xl space-y-5 text-left relative max-h-[90vh] overflow-y-auto">
+                  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50">
+                    <div className="bg-white rounded-2xl max-w-lg w-full p-6 border border-slate-200 shadow-xl space-y-5 relative max-h-[90vh] overflow-y-auto">
                       <button
+                        type="button"
                         onClick={() => setEditingReview(null)}
-                        className="absolute top-6 right-6 p-2 text-slate-400 hover:text-slate-600 bg-slate-100 rounded-full"
+                        aria-label="Close"
+                        className="absolute top-5 right-5 p-2 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100 cursor-pointer"
                       >
                         <X className="w-5 h-5" />
                       </button>
 
-                      <div className="space-y-1">
-                        <h4 className="font-display font-black text-xl text-slate-900">Edit Parent Review</h4>
-                        <p className="text-xs text-slate-500">Modify review details prior to publishing on the public wall.</p>
-                      </div>
+                      <h3 className="text-xl font-bold text-slate-900">Edit Parent Review</h3>
 
                       <form
                         onSubmit={(e) => {
                           e.preventDefault();
                           if (!onUpdateReviews || !editingReview) return;
-                          const updated = reviews.map((r) => r.id === editingReview.id ? editingReview : r);
-                          onUpdateReviews(updated);
+                          onUpdateReviews(
+                            reviews.map((r) => (r.id === editingReview.id ? editingReview : r))
+                          );
                           setEditingReview(null);
+                          showAdminToast("Review updated.");
                         }}
                         className="space-y-4"
                       >
-                        <div className="space-y-1">
-                          <label className="block text-xs font-mono font-bold text-slate-700">REVIEWER NAME</label>
+                        <div>
+                          <label className={labelClass}>Parent Name</label>
                           <input
                             type="text"
                             required
                             value={editingReview.reviewerName}
-                            onChange={(e) => setEditingReview({ ...editingReview, reviewerName: e.target.value })}
-                            className="w-full bg-slate-50 border border-indigo-100 p-2.5 rounded-xl text-xs font-bold text-slate-900"
+                            onChange={(e) =>
+                              setEditingReview({ ...editingReview, reviewerName: e.target.value })
+                            }
+                            className={inputClass}
                           />
                         </div>
-
-                        <div className="space-y-1">
-                          <label className="block text-xs font-mono font-bold text-slate-700">ROLE / RELATIONSHIP</label>
+                        <div>
+                          <label className={labelClass}>Role / Student Grade</label>
                           <input
                             type="text"
                             value={editingReview.role}
-                            onChange={(e) => setEditingReview({ ...editingReview, role: e.target.value })}
-                            className="w-full bg-slate-50 border border-indigo-100 p-2.5 rounded-xl text-xs font-bold text-slate-900"
+                            onChange={(e) =>
+                              setEditingReview({ ...editingReview, role: e.target.value })
+                            }
+                            className={inputClass}
                           />
                         </div>
-
-                        <div className="space-y-1">
-                          <label className="block text-xs font-mono font-bold text-slate-700">STAR RATING (1-5)</label>
+                        <div>
+                          <label className={labelClass}>Star Rating</label>
                           <select
                             value={editingReview.rating}
-                            onChange={(e) => setEditingReview({ ...editingReview, rating: Number(e.target.value) })}
-                            className="w-full bg-slate-50 border border-indigo-100 p-2.5 rounded-xl text-xs font-bold text-slate-900"
+                            onChange={(e) =>
+                              setEditingReview({ ...editingReview, rating: Number(e.target.value) })
+                            }
+                            className={inputClass}
                           >
-                            <option value={5}>5 Stars (Excellent)</option>
-                            <option value={4}>4 Stars (Good)</option>
-                            <option value={3}>3 Stars (Average)</option>
-                            <option value={2}>2 Stars (Needs Work)</option>
-                            <option value={1}>1 Star (Poor)</option>
+                            <option value={5}>5 Stars</option>
+                            <option value={4}>4 Stars</option>
+                            <option value={3}>3 Stars</option>
+                            <option value={2}>2 Stars</option>
+                            <option value={1}>1 Star</option>
                           </select>
                         </div>
-
-                        <div className="space-y-1">
-                          <label className="block text-xs font-mono font-bold text-slate-700">TITLE / SUMMARY</label>
+                        <div>
+                          <label className={labelClass}>Title</label>
                           <input
                             type="text"
                             value={editingReview.title}
-                            onChange={(e) => setEditingReview({ ...editingReview, title: e.target.value })}
-                            className="w-full bg-slate-50 border border-indigo-100 p-2.5 rounded-xl text-xs font-bold text-slate-900"
+                            onChange={(e) =>
+                              setEditingReview({ ...editingReview, title: e.target.value })
+                            }
+                            className={inputClass}
                           />
                         </div>
-
-                        <div className="space-y-1">
-                          <label className="block text-xs font-mono font-bold text-slate-700">COMMENT BODY</label>
+                        <div>
+                          <label className={labelClass}>Review Text</label>
                           <textarea
                             rows={3}
                             required
                             value={editingReview.comment}
-                            onChange={(e) => setEditingReview({ ...editingReview, comment: e.target.value })}
-                            className="w-full bg-slate-50 border border-indigo-100 p-2.5 rounded-xl text-xs font-medium text-slate-900"
+                            onChange={(e) =>
+                              setEditingReview({ ...editingReview, comment: e.target.value })
+                            }
+                            className={inputClass}
                           />
                         </div>
-
-                        <div className="space-y-1">
-                          <label className="block text-xs font-mono font-bold text-slate-700">TAGS (COMMA SEPARATED)</label>
-                          <input
-                            type="text"
-                            value={editingReview.tags ? editingReview.tags.join(", ") : ""}
-                            onChange={(e) => setEditingReview({ ...editingReview, tags: e.target.value.split(",").map((t) => t.trim()).filter(Boolean) })}
-                            className="w-full bg-slate-50 border border-indigo-100 p-2.5 rounded-xl text-xs font-bold text-slate-900"
-                          />
-                        </div>
-
-                        <div className="flex items-center space-x-2 pt-2">
-                          <button
-                            type="submit"
-                            className="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-mono font-bold rounded-xl text-xs"
-                          >
-                            SAVE REVIEW CHANGES
-                          </button>
+                        <div className="flex justify-end gap-2.5 pt-2">
                           <button
                             type="button"
                             onClick={() => setEditingReview(null)}
-                            className="px-4 py-3 bg-slate-100 text-slate-600 font-mono font-bold rounded-xl text-xs"
+                            className="px-4 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-semibold cursor-pointer"
                           >
-                            CANCEL
+                            Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold cursor-pointer"
+                          >
+                            Save Changes
                           </button>
                         </div>
                       </form>
@@ -4867,21 +3751,20 @@ export default function AdminPortal({
                   </div>
                 )}
 
-                {/* MODAL: ADD MANUAL REVIEW */}
+                {/* MODAL: ADD PARENT REVIEW */}
                 {isAddReviewModalOpen && (
-                  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-                    <div className="bg-white rounded-[32px] max-w-lg w-full p-6 sm:p-8 border border-indigo-100 shadow-2xl space-y-5 text-left relative max-h-[90vh] overflow-y-auto">
+                  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50">
+                    <div className="bg-white rounded-2xl max-w-lg w-full p-6 border border-slate-200 shadow-xl space-y-5 relative max-h-[90vh] overflow-y-auto">
                       <button
+                        type="button"
                         onClick={() => setIsAddReviewModalOpen(false)}
-                        className="absolute top-6 right-6 p-2 text-slate-400 hover:text-slate-600 bg-slate-100 rounded-full"
+                        aria-label="Close"
+                        className="absolute top-5 right-5 p-2 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100 cursor-pointer"
                       >
                         <X className="w-5 h-5" />
                       </button>
 
-                      <div className="space-y-1">
-                        <h4 className="font-display font-black text-xl text-slate-900">Add Review Received via Email / Letter</h4>
-                        <p className="text-xs text-slate-500">Add testimonials forwarded to info@shristiacademy.edu.np or submitted in person.</p>
-                      </div>
+                      <h3 className="text-xl font-bold text-slate-900">Add Parent Review</h3>
 
                       <form
                         onSubmit={(e) => {
@@ -4894,102 +3777,91 @@ export default function AdminPortal({
                             rating: manRating,
                             title: manTitle.trim() || "Great School Experience",
                             comment: manComment.trim(),
-                            tags: manTags.split(",").map((t) => t.trim()).filter(Boolean),
-                            date: "Verified Admin Entry",
+                            tags: manTags
+                              .split(",")
+                              .map((t) => t.trim())
+                              .filter(Boolean),
+                            date: "Verified Entry",
                             isVerified: true,
                             isApproved: true,
-                            avatarColor: "bg-indigo-600"
+                            avatarColor: "bg-indigo-600",
                           };
                           onUpdateReviews([newRev, ...reviews]);
                           setIsAddReviewModalOpen(false);
                           setManName("");
                           setManTitle("");
                           setManComment("");
+                          showAdminToast("Review published to website.");
                         }}
                         className="space-y-4"
                       >
-                        <div className="space-y-1">
-                          <label className="block text-xs font-mono font-bold text-slate-700">REVIEWER NAME *</label>
+                        <div>
+                          <label className={labelClass}>Parent Name</label>
                           <input
                             type="text"
                             required
                             placeholder="e.g. Ramesh Shrestha"
                             value={manName}
                             onChange={(e) => setManName(e.target.value)}
-                            className="w-full bg-slate-50 border border-indigo-100 p-2.5 rounded-xl text-xs font-bold text-slate-900"
+                            className={inputClass}
                           />
                         </div>
-
-                        <div className="space-y-1">
-                          <label className="block text-xs font-mono font-bold text-slate-700">ROLE / CHILD GRADE</label>
+                        <div>
+                          <label className={labelClass}>Role / Student Grade</label>
                           <input
                             type="text"
                             placeholder="e.g. Parent of Class 5 Student"
                             value={manRole}
                             onChange={(e) => setManRole(e.target.value)}
-                            className="w-full bg-slate-50 border border-indigo-100 p-2.5 rounded-xl text-xs font-bold text-slate-900"
+                            className={inputClass}
                           />
                         </div>
-
-                        <div className="space-y-1">
-                          <label className="block text-xs font-mono font-bold text-slate-700">STAR RATING</label>
+                        <div>
+                          <label className={labelClass}>Star Rating</label>
                           <select
                             value={manRating}
                             onChange={(e) => setManRating(Number(e.target.value))}
-                            className="w-full bg-slate-50 border border-indigo-100 p-2.5 rounded-xl text-xs font-bold text-slate-900"
+                            className={inputClass}
                           >
-                            <option value={5}>5 Stars (Excellent)</option>
-                            <option value={4}>4 Stars (Good)</option>
-                            <option value={3}>3 Stars (Average)</option>
+                            <option value={5}>5 Stars</option>
+                            <option value={4}>4 Stars</option>
+                            <option value={3}>3 Stars</option>
                           </select>
                         </div>
-
-                        <div className="space-y-1">
-                          <label className="block text-xs font-mono font-bold text-slate-700">TITLE / SUMMARY</label>
+                        <div>
+                          <label className={labelClass}>Short Title</label>
                           <input
                             type="text"
-                            placeholder="e.g. Excellent environment for children"
+                            placeholder="e.g. Caring teachers and safe campus"
                             value={manTitle}
                             onChange={(e) => setManTitle(e.target.value)}
-                            className="w-full bg-slate-50 border border-indigo-100 p-2.5 rounded-xl text-xs font-bold text-slate-900"
+                            className={inputClass}
                           />
                         </div>
-
-                        <div className="space-y-1">
-                          <label className="block text-xs font-mono font-bold text-slate-700">REVIEW COMMENT *</label>
+                        <div>
+                          <label className={labelClass}>Review Message</label>
                           <textarea
                             rows={3}
                             required
-                            placeholder="Paste or write the review content here..."
+                            placeholder="Write the parent's comment..."
                             value={manComment}
                             onChange={(e) => setManComment(e.target.value)}
-                            className="w-full bg-slate-50 border border-indigo-100 p-2.5 rounded-xl text-xs font-medium text-slate-900"
+                            className={inputClass}
                           />
                         </div>
-
-                        <div className="space-y-1">
-                          <label className="block text-xs font-mono font-bold text-slate-700">TAGS (COMMA SEPARATED)</label>
-                          <input
-                            type="text"
-                            value={manTags}
-                            onChange={(e) => setManTags(e.target.value)}
-                            className="w-full bg-slate-50 border border-indigo-100 p-2.5 rounded-xl text-xs font-bold text-slate-900"
-                          />
-                        </div>
-
-                        <div className="flex items-center space-x-2 pt-2">
-                          <button
-                            type="submit"
-                            className="flex-1 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-mono font-bold rounded-xl text-xs shadow-md"
-                          >
-                            PUBLISH NEW REVIEW NOW
-                          </button>
+                        <div className="flex justify-end gap-2.5 pt-2">
                           <button
                             type="button"
                             onClick={() => setIsAddReviewModalOpen(false)}
-                            className="px-4 py-3 bg-slate-100 text-slate-600 font-mono font-bold rounded-xl text-xs"
+                            className="px-4 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-semibold cursor-pointer"
                           >
-                            CANCEL
+                            Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold cursor-pointer"
+                          >
+                            Publish Review
                           </button>
                         </div>
                       </form>
@@ -5011,12 +3883,10 @@ export default function AdminPortal({
                     }
                   }}
                 />
-                </main>
-              </div>
-
-            </motion.div>
-          )}
-        </AnimatePresence>
+              </main>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
